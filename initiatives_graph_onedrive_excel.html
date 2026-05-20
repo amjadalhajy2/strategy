@@ -1,0 +1,1550 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>عارض بيانات المبادرات من Excel عبر Microsoft Graph</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --ink:#172033;
+      --muted:#667085;
+      --line:#e5e7eb;
+      --brand:#176b87;
+      --brand2:#0b4f6c;
+      --soft:#e8f4f7;
+      --warn:#a15c00;
+      --ok:#157347;
+      --shadow:0 18px 45px rgba(15, 23, 42, .08);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Tahoma, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(23,107,135,.14), transparent 28%),
+        radial-gradient(circle at 85% 0%, rgba(11,79,108,.09), transparent 25%),
+        var(--bg);
+      color:var(--ink);
+      line-height:1.75;
+    }
+    .shell{max-width:1280px;margin:auto;padding:24px}
+    .hero{
+      background:linear-gradient(135deg,var(--brand),var(--brand2));
+      color:#fff;border-radius:28px;padding:28px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+    }
+    .hero:before{content:"";position:absolute;inset:auto -80px -110px auto;width:300px;height:300px;border:35px solid rgba(255,255,255,.08);border-radius:50%;}
+    .hero h1{margin:0 0 8px;font-size:clamp(24px,3vw,38px);font-weight:800;letter-spacing:-.4px}
+    .hero p{margin:0;color:rgba(255,255,255,.86);max-width:900px}
+    .toolbar{
+      margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+    }
+    .toolbar .url-input{flex:1;min-width:340px;border-color:rgba(255,255,255,.45);background:rgba(255,255,255,.95);color:var(--ink)}
+    .filebox{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--brand2);border:1px solid rgba(255,255,255,.4);padding:10px 14px;border-radius:14px;font-weight:700;cursor:pointer}
+    .filebox input{position:absolute;inset:0;opacity:0;cursor:pointer}
+    button,.btn{
+      border:0;background:#fff;color:var(--brand2);padding:10px 14px;border-radius:14px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 2px 8px rgba(15,23,42,.06)
+    }
+    button.secondary{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.28)}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .status{
+      margin-top:14px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);font-size:14px;color:#fff;
+    }
+    .panel{
+      margin-top:18px;background:rgba(255,255,255,.78);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.7);border-radius:24px;padding:16px;box-shadow:var(--shadow);
+    }
+    .filters{display:grid;grid-template-columns:minmax(240px,1.2fr) minmax(260px,.9fr) minmax(190px,.5fr);gap:10px;align-items:start}
+    input,select{width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:11px 12px;font-family:inherit;color:var(--ink);outline:none}
+    input:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(23,107,135,.12)}
+    .search-select{position:relative;width:100%}
+    .search-select-input{padding-left:42px}
+    .search-select:after{content:"⌄";position:absolute;left:14px;top:12px;color:var(--muted);pointer-events:none;font-weight:800}
+    .entity-options{position:absolute;z-index:50;inset:auto 0 auto 0;top:calc(100% + 6px);max-height:280px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 38px rgba(15,23,42,.14);padding:6px}
+    .entity-option{padding:10px 12px;border-radius:12px;cursor:pointer;font-size:13px;line-height:1.45}
+    .entity-option:hover,.entity-option.active{background:var(--soft);color:var(--brand2);font-weight:800}
+    .entity-option.muted{color:var(--muted)}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+    .stat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;min-height:76px}
+    .stat b{display:block;font-size:24px;line-height:1.2;color:var(--brand2)}
+    .stat span{font-size:13px;color:var(--muted)}
+    .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
+    .card{background:var(--card);border:1px solid rgba(229,231,235,.95);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+    .card-head{padding:18px 18px 14px;background:linear-gradient(180deg,#fff,var(--soft));border-bottom:1px solid var(--line)}
+    .topline{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+    .badge{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;background:var(--brand2);color:#fff;border-radius:999px;padding:5px 10px;font-weight:800;font-size:13px;direction:ltr}
+    .slide-tag{background:#edf2f7;color:#334155;border-radius:999px;padding:4px 9px;font-size:12px;white-space:nowrap}
+    .card h2{margin:0;font-size:20px;line-height:1.55;color:#101828}
+    .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+    .mini{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 10px;min-height:58px}
+    .mini span{display:block;color:var(--muted);font-size:12px;line-height:1.2;margin-bottom:4px}.mini b{font-size:14px;word-break:break-word}
+    .progress{height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-top:9px}.bar{height:100%;background:linear-gradient(90deg,var(--brand),#22a6b3);width:0%}
+    .card-body{padding:18px}.section{margin-bottom:16px}.section:last-child{margin-bottom:0}.section-title{font-weight:800;color:var(--brand2);margin-bottom:7px;font-size:15px;display:flex;gap:6px;align-items:center}.section-title:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--brand)}
+    .text{color:#263244;font-size:14px}.list{margin:0;padding:0 18px 0 0}.list li{margin:4px 0;color:#263244;font-size:14px}
+    .grid-info{display:grid;grid-template-columns:1fr 1fr;gap:10px}.info{border:1px solid var(--line);border-radius:16px;padding:10px;background:#fafafa}.info span{display:block;color:var(--muted);font-size:12px}.info b{font-size:13px;color:#243042}
+    table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;font-size:13px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f7fafc;color:#344054;text-align:right;font-weight:800}tr:last-child td{border-bottom:0}.num{width:58px;text-align:center;color:var(--brand2);font-weight:800;direction:ltr}.empty{color:var(--muted);background:#fafafa;border:1px dashed #d0d5dd;border-radius:14px;padding:12px;text-align:center}
+    .drop{
+      margin-top:14px;border:1px dashed rgba(255,255,255,.55);border-radius:18px;padding:14px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.9);font-size:14px
+    }
+    .hidden{display:none!important}
+    @media(max-width:1000px){.cards{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}.meta{grid-template-columns:1fr 1fr}}
+    @media(max-width:640px){.shell{padding:14px}.hero{padding:20px}.filters,.stats,.meta,.grid-info{grid-template-columns:1fr}.toolbar button,.toolbar .filebox,.toolbar .url-input{width:100%;justify-content:center}.card h2{font-size:18px}}
+    @media print{
+      body{background:#fff}.shell{max-width:none;padding:0}.hero,.panel{box-shadow:none;border-radius:0}.toolbar,.filters,.drop,.status{display:none}.cards{display:block}.card{break-inside:avoid;margin:0 0 16px;box-shadow:none;border:1px solid #ddd}.card-head{background:#f6f7f9}.hero{color:#111;background:#fff;border-bottom:2px solid #111}.hero p{color:#333}.stats{display:none}
+    }
+  </style>
+
+  <!-- Microsoft Authentication Library for reading OneDrive files via Microsoft Graph -->
+  <script src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <h1>عارض بيانات المبادرات من Excel عبر Microsoft Graph</h1>
+      <p>يعرض كل صف في ملف Excel كمبادرة مستقلة في بطاقة، ويجلب البيانات من OneDrive بعد تسجيل الدخول بحساب Microsoft عبر Microsoft Graph، مع الحفاظ على الفلاتر والبطاقات والتصدير والطباعة.</p>
+      <div class="toolbar">
+        <input id="clientIdInput" class="url-input" placeholder="Application (client) ID من Azure" autocomplete="off" />
+        <input id="tenantIdInput" class="url-input" placeholder="Tenant ID أو common" autocomplete="off" />
+        <input id="excelPathInput" class="url-input" placeholder="مسار ملف Excel داخل OneDrive مثال: Documents/مبادرات الاستراتيجية الصناعية.xlsx" autocomplete="off" />
+        <input id="sheetNameInput" class="url-input" placeholder="اسم الورقة اختياري" autocomplete="off" />
+        <button class="secondary" id="signInBtn" type="button">تسجيل الدخول Microsoft</button>
+        <button class="secondary" id="loadGraphBtn" type="button">تحميل عبر Graph</button>
+        <button class="secondary" id="signOutBtn" type="button">تسجيل الخروج</button>
+        <label class="filebox">اختيار ملف Excel<input id="fileInput" type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" /></label>
+        <button class="secondary" id="loadLocalBtn" type="button">تحميل ملف Excel من نفس المجلد</button>
+        <button class="secondary" id="pickFolderBtn" type="button">اختيار مجلد المشروع</button>
+        <button class="secondary" id="loadEmbeddedBtn" type="button">عرض بيانات المعاينة</button>
+        <button id="exportCsvBtn" type="button">تصدير CSV</button>
+        <button id="copyJsonBtn" type="button">نسخ JSON</button>
+        <button id="printBtn" type="button">طباعة</button>
+      </div>
+      <div class="drop" id="dropZone">أدخل <b>Client ID</b> ومسار ملف Excel داخل OneDrive، ثم اضغط <b>تسجيل الدخول Microsoft</b> وبعدها <b>تحميل عبر Graph</b>. لا تستخدم رابط المشاركة هنا؛ استخدم مسار الملف داخل OneDrive مثل <b>Documents/مبادرات الاستراتيجية الصناعية.xlsx</b>. يعمل استخراج البيانات داخل المتصفح بعد تنزيل الملف بصلاحيات حسابك.</div>
+      <div class="status" id="status">جاهز لتحميل بيانات المبادرات من Microsoft Graph أو من ملف Excel محلي.</div>
+    </section>
+
+    <section class="panel">
+      <div class="filters">
+        <input id="searchInput" placeholder="بحث باسم المبادرة أو رقمها أو الجهة..." />
+        <div class="search-select" id="entitySelectBox">
+          <input id="entitySearchBox" class="search-select-input" placeholder="كل الجهات المنفذة" autocomplete="off" />
+          <div id="entityOptions" class="entity-options hidden"></div>
+        </div>
+        <select id="sortSelect">
+          <option value="slide">ترتيب الصفوف</option>
+          <option value="number">رقم المبادرة</option>
+          <option value="name">اسم المبادرة</option>
+          <option value="percentDesc">نسبة التنفيذ: الأعلى أولًا</option>
+          <option value="percentAsc">نسبة التنفيذ: الأقل أولًا</option>
+        </select>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="statInitiatives">0</b><span>عدد المبادرات المعروضة</span></div>
+        <div class="stat"><b id="statActions">0</b><span>إجمالي خطوات التنفيذ</span></div>
+        <div class="stat"><b id="statAvg">0%</b><span>متوسط نسبة التنفيذ</span></div>
+      </div>
+    </section>
+
+    <section id="cards" class="cards"></section>
+  </main>
+
+  <script type="application/json" id="embedded-data">[
+  {
+    "slide": 1,
+    "initiativeNo": "1.6.2.3",
+    "initiativeName": "تطبيق إجراءات تجارية طارئة لحماية الصناعة العمانية",
+    "timeline": "3-5 سنوات",
+    "completionPercent": "0%",
+    "description": "تهدف المبادرة إلى حماية الصناعات العمانية من المنافسة الأجنبية غير العادلة عبر تطبيق إجراءات تجارية طارئة تشمل شكاوى لمنظمة التجارة العالمية ورفع قضايا مكافحة الإغراق وتقييم السياسات التجارية.",
+    "goals": [
+      "حماية الصناعات المتضررة",
+      "استخدام الأدوات القانونية لمكافحة الإغراق",
+      "تقييم السياسات التجارية لضمان التوازن بين الحماية والكفاءة"
+    ],
+    "indicators": [
+      "عدد إجراءات الوقاية أو مكافحة الإغراق",
+      "عدد العلامات التجارية المجتمعية المنفذة",
+      "معدل رفع الحواجز التجارية بعد إعادة التقييم"
+    ],
+    "executingEntity": "وزارة التجارة والصناعة وترويج الاستثمار",
+    "supportingEntity": "وزارة الخارجية، الهيئات المختصة بدول مجلس التعاون الخليجي)",
+    "estimatedBudget": "0",
+    "remainingAmount": "0",
+    "actionPlan": [
+      {
+        "no": "1",
+        "procedure": "تحديد الصناعات التي تتأثر بشكل غير متناسب بالمنافسة الأجنبية والتي تستحق طرح قضيتها على منظمة التجارة العالمية.",
+        "status": ""
+      },
+      {
+        "no": "2",
+        "procedure": "طرح قضايا مكافحة الإغراق التجاري أو الإجراءات الوقائية على منظمة التجارة العالمية من خلال مكتب دول مجلس التعاون الخليجي ذي الصلة.",
+        "status": ""
+      },
+      {
+        "no": "3",
+        "procedure": "تطبيق سبل الانتصاف المتعلقة بالعلامات التجارية عندما تسمح بذلك منظمة التجارة العالمية.",
+        "status": ""
+      },
+      {
+        "no": "4",
+        "procedure": "تقييم السياسات التجارية لإعادة المعايرة، ورفع الحواجز عندما تكون الصناعة قادرة على المنافسة بدرجة كافية أو عندما لا يتم تحسين الكفاءة.",
+        "status": ""
+      },
+      {
+        "no": "5",
+        "procedure": "جمع ومشاركة البيانات بشأن الأسعار والكميات المستوردة والإنتاج المحلي والصادرات.",
+        "status": ""
+      }
+    ]
+  },
+  {
+    "slide": 2,
+    "initiativeNo": "1.6.2.4",
+    "initiativeName": "تطبيق القيود الكمية على الواردات",
+    "timeline": "2026",
+    "completionPercent": "0%",
+    "description": "تهدف هذه المبادرة إلى تقليل الاعتماد على الواردات وتعزيز الإنتاج المحلي من خلال فرض قيود كمية على الواردات عبر آليات ترخيص غير تلقائية. وستسهم هذه القيود في حماية الصناعات المحلية الناشئة، وتوفير البيئة المناسبة لتحسين الكفاءة الإنتاجية وتعزيز التنافسية.",
+    "goals": [
+      "تعزيز الصناعة المحلية من خلال الحد من الواردات التي تنافس المنتجات المحلية.",
+      "تحفيز الإنتاج المحلي وزيادة القدرة التنافسية للصناعات الوطنية.",
+      "تحقيق التوازن التجاري وتقليل الفجوة بين الواردات والصادرات."
+    ],
+    "indicators": [
+      "إدراج الترخيص غير التلقائي للواردات.",
+      "فرض آلية ترخيص جديدة مطبقة وفعّالة.",
+      "زيادة الإنتاج المحلي وتحسين الصادرات.",
+      "انخفاض في الاعتماد على الواردات للمنتجات المستهدفة."
+    ],
+    "executingEntity": "وزارة التجارة والصناعة وترويج الاستثمار",
+    "supportingEntity": "وزارة الخارجية ، الجهات الرقابية والإحصائية",
+    "estimatedBudget": "",
+    "remainingAmount": "",
+    "actionPlan": [
+      {
+        "no": "1",
+        "procedure": "تقديم الترخيص غير الآلي للاستيراد.",
+        "status": ""
+      },
+      {
+        "no": "2",
+        "procedure": "تقييم تنفيذ اللوائح التي يمكن تعزيزها من خلال إجراء المزيد من الفحوصات وإدخال آليات الترخيص.",
+        "status": ""
+      },
+      {
+        "no": "3",
+        "procedure": "مراقبة وتقييم أداء الإنتاج والصادرات ورفع الحواجز عندما تكون الصناعة قادرة على المنافسة بدرجة كافية أو عندما لا يتم تحسين الكفاءة.",
+        "status": ""
+      }
+    ]
+  },
+  {
+    "slide": 3,
+    "initiativeNo": "1.9.5.3",
+    "initiativeName": "تمييز المنتجين العمانيين لمكيفات الهواء من خلال وضع استراتيجية تركز على الجودة (بدلاً من التكلفة)",
+    "timeline": "10 سنوات",
+    "completionPercent": "0%",
+    "description": "تهدف المبادرة إلى تمييز المنتجين العمانيين في قطاع مكيفات الهواء من خلال تبني استراتيجية تركز على الجودة بدلاً من التكلفة. يشمل ذلك تحفيز الإنتاج المحلي عالي الجودة، ومنع تداول المكونات الزائفة والرخيصة، وتطبيق المعايير الإيكولوجية المعتمدة عالميًا. كما تسعى المبادرة إلى بناء تحالفات استراتيجية مع الموردين الأساسيين وتطوير قدرات ما بعد البيع.",
+    "goals": [
+      "رفع جودة مكيفات الهواء المنتجة محليًا وتعزيز سمعة المنتج العماني.",
+      "منع دخول المكونات الرخيصة والزائفة إلى السوق المحلي.",
+      "الالتزام بالمعايير الإيكولوجية في تصنيع مكيفات الهواء.",
+      "بناء تحالفات استراتيجية مع موردي المكونات الرئيسيين.",
+      "تطوير خدمات ما بعد البيع في السوق المحلي."
+    ],
+    "indicators": [
+      "عدد المعايير المعتمدة الخاصة بمكونات مكيفات الهواء.",
+      "عدد الحملات التوعوية والإشرافية المنفذة.",
+      "عدد التحالفات المبرمة مع الموردين الدوليين.",
+      "نسبة المنتجات المحلية المتوافقة مع المعايير الإيكولوجية.",
+      "تحسن تقييمات خدمات ما بعد البيع للمكيفات المصنعة محليًا."
+    ],
+    "executingEntity": "وزارة التجارة والصناعة وترويج الاستثمار",
+    "supportingEntity": "وزارة العمل - وزارة المالية - جهاز الضرائب - هيئة البيئة - الجهات الصناعية والتجارية ذات الصلة",
+    "estimatedBudget": "",
+    "remainingAmount": "",
+    "actionPlan": [
+      {
+        "no": "1",
+        "procedure": "تحفيز الإنتاج عالي الجودة",
+        "status": ""
+      },
+      {
+        "no": "2",
+        "procedure": "وضع معايير تنظيمية",
+        "status": ""
+      },
+      {
+        "no": "3",
+        "procedure": "التحالف مع الموردين",
+        "status": ""
+      },
+      {
+        "no": "4",
+        "procedure": "تحسين خدمات ما بعد البيع",
+        "status": ""
+      }
+    ]
+  },
+  {
+    "slide": 4,
+    "initiativeNo": "3.5.3.2",
+    "initiativeName": "توعية الصناعة العمانية خاصة الشركات الصغيرة والمتوسطة بأهمية الجودة والعلامة التجارية والتعبئة والتغليف.",
+    "timeline": "",
+    "completionPercent": "0%",
+    "description": "تهدف هذه المبادرة إلى تعزيز الوعي بأهمية الجودة والعلامة التجارية والتعبئة والتغليف لدى الشركات العمانية، خاصة الشركات الصغيرة والمتوسطة. ويُنفذ ذلك من خلال تنظيم مسابقات دورية لأفضل جودة للمنتجات العمانية، مع التركيز على تشجيع العلامات التجارية المحلية، وتحسين جودة التعبئة والتغليف. تُربط هذه المسابقة بالاحتفال باليوم الوطني العماني، بما يعزز القيمة الوطنية والوعي المجتمعي بأهمية دعم المنتجات المحلية.",
+    "goals": [
+      "تعزيز وعي الشركات الصغيرة والمتوسطة بأهمية الجودة والعلامة التجارية والتعبئة والتغليف.",
+      "تحسين معايير الجودة والاعتماد في الصناعة العمانية.",
+      "تعزيز مكانة علامة الجودة العمانية بين الشركات والمستهلكين.",
+      "إبراز دور وزارة التجارة والصناعة وترويج الاستثمار في دعم الشركات العمانية."
+    ],
+    "indicators": [
+      "عدد الشركات المشاركة في المسابقة.",
+      "عدد الشركات التي تحصل على علامة الجودة العمانية بعد الفعالية.",
+      "مستوى التحسين في جودة المنتجات والتعبئة بناءً على تقارير التقييم السنوية."
+    ],
+    "executingEntity": "وزارة التجارة والصناعة وترويج الاستثمار.",
+    "supportingEntity": "ريادة . هيئة ترويج الصادرات. مدائن.",
+    "estimatedBudget": "",
+    "remainingAmount": "",
+    "actionPlan": [
+      {
+        "no": "1",
+        "procedure": "طرح مسابقات للمنتجات العمانية المختارة لأفضل جودة للمنتجات ذات العلامات التجارية أو المعبأة (أيضًا في قطاع ما بين الشركات)؛ حيث يمكن ربط هذه المسابقة باليوم الوطني العُماني مرة واحدة في السنة",
+        "status": ""
+      },
+      {
+        "no": "2",
+        "procedure": "استخدام حملة وزارة العمل لتسليط الضوء على أدوار أنشطة الاعتماد والمعايير داخل وزارة التجارة والصناعة وترويج الاستثمار. وكذلك الترويج لعلامة الجودة العُمانية والاعتماد",
+        "status": ""
+      }
+    ]
+  },
+  {
+    "slide": 5,
+    "initiativeNo": "3.9.1.1",
+    "initiativeName": "إنشاء تقارير الزامية عن الطاقة للصناعات ذات الاستهلاك العالي",
+    "timeline": "2026",
+    "completionPercent": "0%",
+    "description": "تهدف مبادرة إنشاء تقارير إلزامية عن الطاقة للصناعات ذات الاستهلاك المكثف للطاقة إلى تعزيز كفاءة استهلاك الطاقة في المنشآت الصناعية الكبرى، من خلال إلزامها بجمع وتحليل بيانات استهلاك الطاقة والإنتاج الصناعي وتقديمها ضمن تقارير دورية. تهدف هذه الخطوة إلى تحسين إدارة استهلاك الطاقة وتحديد فرص استعادة الحرارة المهدرة وتحقيق الاستدامة في القطاع الصناعي.",
+    "goals": [
+      "تحسين كفاءة استهلاك الطاقة في المنشآت الصناعية.",
+      "تمكين الجهات التنظيمية من تحليل أنماط استهلاك الطاقة ومتابعتها.",
+      "تسهيل استعادة الحرارة المهدرة واستخدامها في العمليات الصناعية.",
+      "دعم التزام السلطنة بأهداف الاستدامة البيئية وتقليل البصمة الكربونية."
+    ],
+    "indicators": [
+      "عدد سجلات الطاقة المنفذة في المنشآت الصناعية.",
+      "عدد الشركات المبلغة بتقارير دورية.",
+      "نظام التحقق والتدقيق المنشأ لتقييم موثوقية البيانات."
+    ],
+    "executingEntity": "وزارة التجارة والصناعة وترويج الاستثمار",
+    "supportingEntity": "وزارة الطاقة و المعادن",
+    "estimatedBudget": "",
+    "remainingAmount": "",
+    "actionPlan": [
+      {
+        "no": "1",
+        "procedure": "الطلب من المرافق كثيفة الاستهلاك للطاقة إعداد سجل للطاقة بالمنشأة",
+        "status": ""
+      },
+      {
+        "no": "2",
+        "procedure": "تضمين، في البيانات التي جرى جمعها، معلومات عن الإنتاج الصناعي (مثل إجمالي الإنتاج للمنتجات الصناعية المختلفة) ومعلومات عن استهلاك الطاقة (مثل كمية وقيمة أنواع مختلفة من سلع الطاقة) والكهرباء المولدة ذاتيًا من مصادر متجددة وإذا كان ذلك مناسبًا في قطاعات صناعية محددة، تضمين معلومات عن الحرارة المهدرة (أي مصادرها وكميتها المنبعثة) من أجل تسهيل تحديد احتمالات استعادة الحرارة",
+        "status": ""
+      },
+      {
+        "no": "3",
+        "procedure": "تحديد منهجية لتجميع البيانات وتحديد إجراءات المراجعة والتقييم والتحليل والمتابعة",
+        "status": ""
+      },
+      {
+        "no": "4",
+        "procedure": "إعداد التقارير لتكون رقمية وعلى الأقل كل 3 سنوات (36 شهرًا)، ومراعاة أيضًا التقارير السنوية",
+        "status": ""
+      },
+      {
+        "no": "5",
+        "procedure": "استخدام البيانات التي جرى جمعها من المنشآت الجديدة التي تتقدم بطلب للحصول على سجل صناعي بوصفها خط أساس يرجع إليه كل من المنشأة والجهة التنظيمية لأغراضهما",
+        "status": ""
+      },
+      {
+        "no": "6",
+        "procedure": "الالتزام بتحديد أي تناقضات في تقريرها مقارنة بخط الأساس أو المدة السابقة أو طوال المدة الحالية حسب الحالة، وأسبابها المحتملة",
+        "status": ""
+      },
+      {
+        "no": "7",
+        "procedure": "إجراء التحقق، بما في ذلك عمليات المراجعة، لضمان موثوقية البيانات التي أبلغت عنها المنشآت",
+        "status": ""
+      }
+    ]
+  },
+  {
+    "slide": 6,
+    "initiativeNo": "3.9.1.2",
+    "initiativeName": "إعداد عمليات تدقيق الزامية والتقارير حول الطاقة",
+    "timeline": "2026",
+    "completionPercent": "0%",
+    "description": "تهدف مبادرة إعداد عمليات تدقيق إلزامية والتخطيط وإعداد التقارير حول الطاقة إلى تحسين كفاءة استخدام الطاقة في المنشآت الصناعية ذات الاستهلاك الكثيف للطاقة. يتم ذلك من خلال عمليات تدقيق منتظمة للطاقة، ووضع خطط كفاءة الطاقة، وتدريب الموظفين على الامتثال للمعايير الفنية والتنظيمية. كما تتيح المبادرة للمنشآت تصميم خططها استنادًا إلى احتياجاتها الفنية والمالية، مع فرض التزام بتنفيذ التدابير الفنية القابلة للتطبيق",
+    "goals": [
+      "تحسين كفاءة استهلاك الطاقة في الصناعات ذات الاستهلاك الكثيف للطاقة.",
+      "تعزيز الامتثال للمعايير الدولية، مثل أيزو 50001، في إدارة الطاقة.",
+      "بناء قدرات الموظفين لضمان تطبيق الإجراءات بكفاءة.",
+      "تحقيق وفورات الطاقة وتعزيز الاستدامة في العمليات الصناعية."
+    ],
+    "indicators": [
+      "عدد عمليات تدقيق الطاقة المنفذة بشكل دوري.",
+      "عدد الشركات التي أعدت ونفذت خطط كفاءة الطاقة.",
+      "عدد المنظمين وموظفي الصناعات الذين تلقوا تدريبًا"
+    ],
+    "executingEntity": "وزارة التجارة والصناعة وترويج الاستثمار",
+    "supportingEntity": "-",
+    "estimatedBudget": "",
+    "remainingAmount": "",
+    "actionPlan": [
+      {
+        "no": "1",
+        "procedure": "إعداد المبادئ التوجيهية للمراجعة وتحديد إجراءات المراجعة والتقييم والتحليل والمتابعة والتشاور مع المجتمع المستهدف",
+        "status": ""
+      },
+      {
+        "no": "2",
+        "procedure": "إلزام المنشآت بإجراء المراجعات الدورية على الطاقة كل 3 سنوات بالتزامن مع تجديد التصريح البيئي والسجل الصناعي",
+        "status": ""
+      },
+      {
+        "no": "3",
+        "procedure": "إلزام الشركات بوضع خطة لتنفيذ تدابير كفاءة الطاقة ذات الأولوية التي جرى تحديدها من خلال المراجعة: يجب أن تأخذ خطة كفاءة الطاقة في الاعتبار العوامل الفنية (مثل التأثير على الجدول الزمني للإنتاج) والعوامل المالية (مثل فترة سداد الاستثمار أو توافر التمويل)",
+        "status": ""
+      },
+      {
+        "no": "4",
+        "procedure": "يجب السماح للمنشآت بوضع خططها وفقًا لاحتياجاتها وقدراتها، ومع ذلك، يجب تنفيذ جميع الإجراءات القابلة للتطبيق تكنولوجيًا والتي تساعد على عملية السداد في عدد سنوات أقل من المحددة على مدى فترة زمنية معقولة",
+        "status": ""
+      },
+      {
+        "no": "5",
+        "procedure": "استخدام فترة سداد مدتها 3 سنوات عند بدء السياسة وجعلها مدتها أطول تدريجيًا للوصول إلى سقف 5 سنوات وفقًا لجدول زمني شفاف",
+        "status": ""
+      },
+      {
+        "no": "6",
+        "procedure": "اتخاذ شهادة الآيزو 50001 بوصفها أساس لمعايير مراجعة الطاقة بهدف حث الشركات على الحصول طوعًا على شهادة الآيزو 50001",
+        "status": ""
+      },
+      {
+        "no": "7",
+        "procedure": "ضمان بناء قدرات الموظفين (الجهات التنظيمية والصناعات) للامتثال لهذه اللوائح",
+        "status": ""
+      }
+    ]
+  },
+  {
+    "slide": 7,
+    "initiativeNo": "3.9.2.1",
+    "initiativeName": "تطوير الحد الأدنى لمعايير أداء الطاقة لتطبيقها على الصناعة",
+    "timeline": "2026",
+    "completionPercent": "0%",
+    "description": "تهدف مبادرة تطوير الحد الأدنى لمعايير أداء الطاقة للصناعات إلى رفع كفاءة استهلاك الطاقة في القطاع الصناعي عبر وضع معايير إلزامية لأداء المعدات الصناعية، مع التركيز على المعدات ذات التأثير الكبير في توفير الطاقة. يتم تطبيق المبادرة بشكل مرحلي، بناءً على تحليل السوق العماني والاستفادة من المعايير الدولية والخبرات الإقليمية مثل اللوائح الفنية الخليجية.",
+    "goals": [
+      "تحسين كفاءة الطاقة في الصناعة من خلال اعتماد معايير أداء إلزامية.",
+      "تقليل استهلاك الطاقة وخفض الانبعاثات في العمليات الصناعية.",
+      "تعزيز استخدام المعدات عالية الكفاءة في القطاع الصناعي العماني.",
+      "توفير الوضوح للشركات المصنعة والمستهلكين حول متطلبات الأداء والكفاءة."
+    ],
+    "indicators": [
+      "مجموعة المعايير المحددة",
+      "عدد معايير أداء الطاقة الصادرة"
+    ],
+    "executingEntity": "وزارة التجارة والصناعة وترويج الاستثمار",
+    "supportingEntity": "هيئة تنظيم الخدمات العامة.",
+    "estimatedBudget": "",
+    "remainingAmount": "",
+    "actionPlan": [
+      {
+        "no": "1",
+        "procedure": "جمع بيانات السوق فيما يتعلق بالتوزيع الحالي للمعدات الصناعية التي تستخدمها المنشآت الصناعية (النوع والحجم)",
+        "status": ""
+      },
+      {
+        "no": "2",
+        "procedure": "تحديد المعدات الرئيسية لوضع السياسة على مراحل وفقًا لذلك. واعتمادًا على الخبرة ووفقًا للائحة الفنية الخليجية للأجهزة والمعدات الكهربائية منخفضة الجهد",
+        "status": ""
+      },
+      {
+        "no": "3",
+        "procedure": "تجميع المعايير الدولية وتقييم مدى قابليتها للتطبيق في السوق العُماني لتحديد أنسب مجموعة من المعايير",
+        "status": ""
+      },
+      {
+        "no": "4",
+        "procedure": "وضع خطة التواصل، خاصة مع الإشارة إلى توفير الطاقة الناتج عن استخدام معدات أكثر كفاءة",
+        "status": ""
+      },
+      {
+        "no": "5",
+        "procedure": "إصدار المعايير الدنيا لأداء الطاقة على دفعات مرحلية تغطي تعريفات المنتج ومستويات الأداء ومتطلبات طريقة الاختبار (طريقة الاختبار ومقاييس الأداء ومواد الاختبار) ومتطلبات التسجيل وتحديد التأخر اللازم لتفعيل السياسة",
+        "status": ""
+      },
+      {
+        "no": "6",
+        "procedure": "تركيز المعايير الدنيا لأداء الطاقة على المعدات التي أ) توفر نسبة عالية من الطاقة المحتملة (الأولوية لتلك ذات الإمكانات الأعلى)؛ ب) وتُستخدم في عدد كبير من الصناعات (معظم القطاعات الشاملة تُعد ذات أولوية)",
+        "status": ""
+      }
+    ]
+  },
+  {
+    "slide": 8,
+    "initiativeNo": "3.9.2.2",
+    "initiativeName": "إعداد الإلغاء التدريجي الإلزامي للمعدات منخفضة الكفاءة المختارة.",
+    "timeline": "2026",
+    "completionPercent": "0%",
+    "description": "تهدف هذه المبادرة إلى إلغاء تدريجي إلزامي للمعدات منخفضة الكفاءة في القطاعات الصناعية، مع التركيز على استبدال المعدات التي تجاوزت عمرها الإنتاجي أو لا تلتزم بالمعايير الجديدة لكفاءة الطاقة. يتم تنفيذ الإلغاء تدريجيًا، بما يتماشى مع تحسين كفاءة الطاقة وتعزيز الاستخدام المستدام للطاقة في القطاع الصناعي العماني.",
+    "goals": [
+      "تحسين كفاءة الطاقة في القطاع الصناعي العماني من خلال استبدال المعدات منخفضة الكفاءة.",
+      "تقليل التكاليف التشغيلية للصناعات عبر تقنيات جديدة وذات كفاءة أعلى.",
+      "ضمان التكيف التدريجي للشركات الصغيرة والمتوسطة مع المعايير الجديدة.",
+      "تسهيل الوصول إلى وسائل التمويل اللازمة لاستبدال المعدات."
+    ],
+    "indicators": [
+      "بروتوكول جدولة السداد: البروتوكول المتفق عليه مع الموردين والبنوك لجدولة دفع تكاليف استبدال المعدات بناءً على وفورات الطاقة.",
+      "خطة الاتصال: خطة توعية تتضمن فوائد كفاءة الطاقة والتمويل المتاح.",
+      "إنفاذ الإلغاء التدريجي: تنفيذ الإلغاء التدريجي للمعدات منخفضة الكفاءة وفقًا للجدول الزمني المحدد."
+    ],
+    "executingEntity": "وزارة التجارة والصناعة وترويج الاستثمار",
+    "supportingEntity": "البنوك التجارية",
+    "estimatedBudget": "",
+    "remainingAmount": "",
+    "actionPlan": [
+      {
+        "no": "1",
+        "procedure": "الاتفاق على مستويات الاستبدال (بما يتجاوز العمر والحجم المحددين ليتم تخفيضها تدريجياً بحد أدنى، كإجراء وقائي للمؤسسات الصغيرة والمتوسطة، فضلاً عن المعدات التي تم الحصول عليها مؤخرًا) وشروط الإعفاء (مثل الكفاءة أعلى من 80٪ من المعايير الدنيا لأداء الطاقة)",
+        "status": ""
+      },
+      {
+        "no": "2",
+        "procedure": "تحليل البيانات الحالية لتصنيف المعدات وفقًا لهذه المعايير",
+        "status": ""
+      },
+      {
+        "no": "3",
+        "procedure": "التركيز على المعدات عبر القطاعات، أي المعدات المستخدمة في مختلف القطاعات الصناعية؛ مثل المحركات والمضخات وضواغط الهواء والغلايات وغيرها.",
+        "status": ""
+      },
+      {
+        "no": "4",
+        "procedure": "لا يلزم استبدال جميع المعدات في نفس الوقت، يكفي البدء بالمعدات القديمة ذات السعة الأكبر، حتى تصير الوفورات أكبر",
+        "status": ""
+      },
+      {
+        "no": "5",
+        "procedure": "التفاوض مع الموردين أو البنوك التجارية على بروتوكول لجدولة السداد وفقًا لوفورات الطاقة المتوقعة",
+        "status": ""
+      },
+      {
+        "no": "6",
+        "procedure": "وضع خطة التواصل خاصة مع الإشارة إلى وفورات الطاقة الناتج عن استخدام معدات أكثر كفاءة، وكذلك وسائل التمويل",
+        "status": ""
+      },
+      {
+        "no": "7",
+        "procedure": "تحديد فترة السماح قبل التنفيذ الإلزامي للسماح بالتنفيذ الطوعي",
+        "status": ""
+      },
+      {
+        "no": "8",
+        "procedure": "إعداد مرسوم يتضمن خطة عمل شفافة",
+        "status": ""
+      }
+    ]
+  },
+  {
+    "slide": 9,
+    "initiativeNo": "3.9.2.3",
+    "initiativeName": "توفير متطلبات تقييم الأثر البيئي لتطبيق أفضل التقنيات المتاحة",
+    "timeline": "",
+    "completionPercent": "0%",
+    "description": "تهدف هذه المبادرة إلى تعزيز تطبيق أفضل التقنيات المتاحة (BAT) كجزء أساسي من تقييم الأثر البيئي (EIA) في المشاريع الصناعية، من خلال دراسة تجربة تطبيق ذلك في المنطقة الاقتصادية الخاصة بالدقم، وتحديد النشاطات المصاحبة التي تدعم تنفيذ هذا التوجه. تشمل المبادرة أيضًا تطوير بوابة رقمية للممارسات والمعايير الدولية، وتقديم الدعم الفني والمعرفي للجمعيات الصناعية، وإعداد إرشادات قانونية ملزمة لضمان إدماج التقنيات المتقدمة في المشاريع الجديدة والتوسعية.",
+    "goals": [
+      "إدماج أفضل التقنيات المتاحة ضمن متطلبات تقييم الأثر البيئي للمشروعات الصناعية.",
+      "دعم الجمعيات الصناعية بالمفاهيم والأدلة الدولية المتعلقة بـ BAT و EIA.",
+      "بناء قاعدة معرفية حول التطبيقات المحلية الناجحة.",
+      "تطوير قدرات الكوادر التنظيمية في الجوانب الفنية والبيئية.",
+      "تحسين مستوى الشفافية والامتثال البيئي في المشاريع الصناعية الجديدة أو المعدّلة."
+    ],
+    "indicators": [
+      "استكمال دراسة تجربة الدقم وتوثيق نتائجها.",
+      "عدد المشاريع التي تم فيها تطبيق BAT ضمن EIA.",
+      "عدد حملات التوعية التي تم تنفيذها.",
+      "إصدار المبادئ التوجيهية الرسمية الملزمة لإدخال BAT في تقييم الأثر البيئي.",
+      "نسبة المشاريع الجديدة أو المعدلة التي تطبق BAT فعليًا."
+    ],
+    "executingEntity": "وزارة التجارة والصناعة وترويج الاستثمار",
+    "supportingEntity": "جمعية الصناعيين العمانية - غرفة تجارة وصناعة عمان - المنطقة الاقتصادية الخاصة بالدقم",
+    "estimatedBudget": "",
+    "remainingAmount": "",
+    "actionPlan": [
+      {
+        "no": "1",
+        "procedure": "دراسة تجربة الدقم",
+        "status": ""
+      },
+      {
+        "no": "2",
+        "procedure": "بناء الدعم المعرفي والتنظيمي",
+        "status": ""
+      },
+      {
+        "no": "3",
+        "procedure": "الإعداد القانوني والتنظيمي",
+        "status": ""
+      },
+      {
+        "no": "4",
+        "procedure": "بناء القدرات والتوعية",
+        "status": ""
+      }
+    ]
+  },
+  {
+    "slide": 10,
+    "initiativeNo": "3.9.4.1",
+    "initiativeName": "إنشاء منصة للمعرفة والتوعية بشأن كفاءة الطاقة الصناعية",
+    "timeline": "",
+    "completionPercent": "0%",
+    "description": "تهدف هذه المبادرة إلى إنشاء منصة معرفية وتوعوية وطنية تُعنى بكفاءة الطاقة الصناعية والطاقة المتجددة، وذلك من خلال تنظيم ندوات وورش تدريبية، وتوفير محتوى تفاعلي وتعليمي حول تدقيق الطاقة، إلى جانب دعم تدريب مدققين معتمدين للطاقة. كما تشمل المبادرة تقييم وتوظيف المنصات الحالية مثل \"إيجاد\"، وتصميم خطة اتصال شاملة لتوسيع نطاق التأثير والوصول للجهات المستهدفة.",
+    "goals": [
+      "رفع الوعي لدى الجهات الصناعية بأهمية كفاءة الطاقة والطاقة المتجددة.",
+      "تعزيز قدرات الكوادر الوطنية في مجالات تدقيق الطاقة.",
+      "توسيع الوصول إلى المعلومات الفنية والمعرفية عبر منصة وطنية موحدة.",
+      "تنسيق الجهود بين الجهات المعنية في المجال البيئي والصناعي.",
+      "تحسين ممارسات استهلاك الطاقة في المباني والمنشآت الصناعية."
+    ],
+    "indicators": [
+      "عدد الندوات وورش التوعية المنفذة.",
+      "عدد المتدربين المؤهلين كمدققين معتمدين للطاقة.",
+      "توفر خطة اتصال سنوية واضحة ومعلنة.",
+      "تفعيل المنصة الرقمية أو دمجها ضمن منصات قائمة (مثل \"إيجاد\").",
+      "مدى وصول المنصة إلى الفئات المستهدفة (يقاس عبر بيانات الزيارات والتفاعل)."
+    ],
+    "executingEntity": "وزارة التجارة والصناعة وترويج الاستثمار",
+    "supportingEntity": "oهيئة تنظيم الخدمات العامة - هيئة البيئة - منصة \"إيجاد\" - الجهات الأكاديمية والتدريبية ذات العلاقة",
+    "estimatedBudget": "",
+    "remainingAmount": "",
+    "actionPlan": [
+      {
+        "no": "1",
+        "procedure": "1. تنظيم ندوات وبرامج توعوية",
+        "status": ""
+      },
+      {
+        "no": "2",
+        "procedure": "2. تدريب وتطوير الكفاءات",
+        "status": ""
+      },
+      {
+        "no": "3",
+        "procedure": "3. تقييم واستخدام المنصات الحالية",
+        "status": ""
+      },
+      {
+        "no": "4",
+        "procedure": "4. خطة اتصال سنوية ومنهجية تطوير المنصة",
+        "status": ""
+      }
+    ]
+  },
+  {
+    "slide": 11,
+    "initiativeNo": "4.3.4.1",
+    "initiativeName": "إنشاء مركز معني بكفاءة الطاقة",
+    "timeline": "",
+    "completionPercent": "0%",
+    "description": "تهدف المبادرة إلى تعزيز كفاءة استخدام الطاقة في القطاع الصناعي عبر إنشاء مركز متخصص أو لجنة تعنى بالتنسيق والتخطيط لكفاءة الطاقة، وضمان مواءمة السياسات والبرامج بين الجهات ذات العلاقة، وتقديم حلول مستدامة لتحقيق وفورات في استهلاك الطاقة، مما يساهم في تعزيز التنافسية الصناعية والحد من التكاليف البيئية والاقتصادية.",
+    "goals": [
+      "إنشاء مركز أو لجنة متخصصة لإدارة وتنسيق سياسات وبرامج كفاءة الطاقة.",
+      "وضع أنظمة وإجراءات دقيقة لقياس ومراقبة وتحقيق كفاءة الطاقة على المستويات القطاعية والوطنية.",
+      "تعزيز وعي الصناعات بفوائد كفاءة الطاقة من خلال تخفيض تكاليف الطاقة وزيادة الكفاءة التشغيلية.",
+      "نقل المعرفة وتحفيز التعاون بين الجهات الحكومية والقطاع الخاص في مجال كفاءة الطاقة."
+    ],
+    "indicators": [
+      "إنشاء مركز أو لجنة معنية بكفاءة الطاقة.",
+      "إصدار مبادئ توجيهية رسمية لقياس ومراقبة كفاءة الطاقة.",
+      "عدد التقارير الدورية المعدة حول تقييم كفاءة الطاقة واحتياجات التدريب.",
+      "تحقيق وفورات في استهلاك الطاقة في القطاعات الصناعية الرئيسية.",
+      "عدد الشركات المستفيدة من برامج التدريب والتوعية."
+    ],
+    "executingEntity": "وزارة التجارة والصناعة وترويج الاستثمار..",
+    "supportingEntity": "هيئة تنظيم الخدمات العامة",
+    "estimatedBudget": "",
+    "remainingAmount": "",
+    "actionPlan": [
+      {
+        "no": "1",
+        "procedure": "تشكيل لجنة أو مركز لكفاءة الطاقة",
+        "status": ""
+      },
+      {
+        "no": "2",
+        "procedure": "وضع أنظمة وإجراءات لقياس ومراقبة كفاءة الطاقة",
+        "status": ""
+      },
+      {
+        "no": "3",
+        "procedure": "تعزيز وعي الصناعة بمردود كفاءة الطاقة",
+        "status": ""
+      },
+      {
+        "no": "4",
+        "procedure": "تنظيم الهيكل الإداري للمركز أو اللجنة",
+        "status": ""
+      },
+      {
+        "no": "5",
+        "procedure": "التعاون مع الجهات ذات الصلة",
+        "status": ""
+      }
+    ]
+  },
+  {
+    "slide": 12,
+    "initiativeNo": "4.3.4.2",
+    "initiativeName": "تشجيع إنشاء المجلس الوطني لتنسيق ترشيد الاستهلاك والحفاظ على الطاقة",
+    "timeline": "",
+    "completionPercent": "0%",
+    "description": "يهدف هذا المجلس إلى ترشيد استهلاك الطاقة وتعزيز كفاءة استخدامها عبر مختلف القطاعات الاقتصادية والخدمية، مع التركيز على نقل مكاسب الكفاءة الصناعية إلى القطاعات الأخرى، وتمكين المستهلكين ومستخدمي التكنولوجيا من تحسين كفاءة استخدامهم للطاقة. كما سيعمل المجلس على تبنّي أحدث التقنيات الذكية في إدارة الطاقة، وتعزيز الابتكار المحلي في هذا المجال، إلى جانب بناء شراكات استراتيجية إقليمية ودولية لتبادل المعرفة والخبرات.",
+    "goals": [
+      "تنظيم عمليات استخدام الطاقة",
+      "التنسيق مع الجهات الوطنية والدولية ذات الصلة",
+      "تعزيز الوعي والتثقيف في كفاءة الطاقة",
+      "توظيف التقنيات الحديثة والابتكار",
+      "التخطيط الأمثل لاستخدام موارد الطاقة"
+    ],
+    "indicators": [
+      "تأسيس المجلس الوطني لتنسيق ترشيد استهلاك الطاقة والحفاظ عليها.",
+      "انخفاض معدل كثافة استهلاك الطاقة في القطاعات المستهدفة بنسبة سنوية.",
+      "زيادة عدد الأجهزة والمنشآت التي تلتزم بمعايير كفاءة الطاقة.",
+      "مستوى الوعي المجتمعي وفقاً لاستطلاعات دورية.",
+      "عدد الشراكات والبرامج المنفذة بالتعاون مع جهات دولية."
+    ],
+    "executingEntity": "وزارة التجارة والصناعة وترويج الاستثمار. وزارة العمل.",
+    "supportingEntity": "هيئة تنظيم الخدمات العامة، وزارة الطاقة والمعادن، الجهات الاكاديمية والبحثية، المنصات الدولية ذات العلاقة",
+    "estimatedBudget": "",
+    "remainingAmount": "",
+    "actionPlan": []
+  }
+]</script>
+  <script>
+    // ===== إعدادات Microsoft Graph =====
+    // 1) ضع Application (client) ID من App Registration في Azure/Entra.
+    // 2) اترك Tenant ID = common إذا أردت دعم حسابات Microsoft الشخصية وحسابات العمل/المدرسة.
+    // 3) ضع مسار ملف Excel داخل OneDrive وليس رابط المشاركة، مثال: Documents/مبادرات الاستراتيجية الصناعية.xlsx
+    const GRAPH_CLIENT_ID = '';
+    const GRAPH_TENANT_ID = 'common';
+    const GRAPH_EXCEL_PATH = 'Documents/مبادرات الاستراتيجية الصناعية.xlsx';
+    const GRAPH_SHEET_NAME = ''; // اختياري: اتركه فارغًا لاستخدام أول ورقة.
+    const GRAPH_SCOPES = ['User.Read', 'Files.Read'];
+    const LOCAL_EXCEL_CANDIDATES = ['مبادرات الاستراتيجية الصناعية.xlsx', 'مبادرات الاستراتيجية الصناعية.xlsm', 'initiatives.xlsx'];
+    let msalInstance = null;
+    let graphAccount = null;
+
+    const EXECUTING_ENTITY_OPTIONS = [
+      'دائرة التنمية الصناعية',
+      'دائرة العمليات الصناعية',
+      'مكتب المحتوى المحلي',
+      'دائرة الاستراتيجية الصناعية',
+      'المديرية العامة للتجارة',
+      'المديرية العامة للاستثمار',
+      'المدرية العامة للشؤون المالية والإدارية',
+      'المديرية العامة للمواصفات والمقاييس',
+      'مركز حماية المنافسة ومنع الاحتكار',
+      'المديرية العامة للتخطيط',
+      'الهيئة العامة للمناطق الاقتصادية والخاصة والمناطق الحرة',
+      'هيئة البيئة وشركة بيئة',
+      'هيئة تنمية المؤسسات الصغيرة والمتوسطة',
+      'وزارة التعليم',
+      'ببنك التنمية',
+      'جهاز الاستثمار العماني',
+      'وزارة العمل',
+      'وزارة الصحة',
+      'وزارة الطاقة والمعادن',
+      'وزارة المالية',
+      'مجلس المناقصات',
+      'وزارة النقل والاتصالات وتقنية المعلومات'
+    ];
+    const ENTITY_ALIASES = {
+      'ببنك التنمية': ['ببنك التنمية', 'بنك التنمية'],
+      'هيئة البيئة وشركة بيئة': ['هيئة البيئة', 'شركة بيئة', 'بيئة'],
+      'الهيئة العامة للمناطق الاقتصادية والخاصة والمناطق الحرة': ['الهيئة العامة للمناطق الاقتصادية والخاصة والمناطق الحرة', 'الهيئة العامة للمناطق الاقتصادية الخاصة والمناطق الحرة', 'المناطق الاقتصادية الخاصة والمناطق الحرة'],
+      'المدرية العامة للشؤون المالية والإدارية': ['المدرية العامة للشؤون المالية والإدارية', 'المديرية العامة للشؤون المالية والإدارية']
+    };
+
+    const EXCEL_COLUMNS = [
+      ['initiativeNo', 'رقم المبادرة', ['رقم المبادرة']],
+      ['initiativeName', 'اسم المبادرة', ['اسم المبادرة']],
+      ['timeline', 'الخطة الزمنية', ['الخطة الزمنية']],
+      ['completionPercent', 'نسبة التنفيذ', ['نسبة التنفيذ']],
+      ['description', 'وصف المبادرة', ['وصف المبادرة']],
+      ['goalsText', 'أهداف المبادرة', ['أهداف المبادرة', 'اهداف المبادرة']],
+      ['indicatorsText', 'المؤشرات الرئيسية', ['المؤشرات الرئيسية']],
+      ['executingEntity', 'الجهة المنفذة', ['الجهة المنفذة']],
+      ['supportingEntity', 'الجهة المساندة', ['الجهة المساندة']],
+      ['estimatedBudget', 'الموازنة التقديرية', ['الموازنة التقديرية']],
+      ['remainingAmount', 'المبلغ المتبقي', ['المبلغ المتبقي']],
+      ['actionPlanText', 'خطة العمل/خطوات التنفيذ', ['خطة العمل/خطوات التنفيذ', 'خطة العمل / خطوات التنفيذ', 'خطة العمل والموقف التنفيذي', 'خطوات التنفيذ المقترحة']],
+      ['followUpResponsible', 'المسؤول عن المتابعة', ['المسؤول عن المتابعة']],
+      ['programName', 'اسم البرنامج', ['اسم البرنامج']],
+      ['mainEntity', 'الجهة الأساسية', ['الجهة الأساسية', 'الجهة الاساسية']],
+      ['supportEntity2', 'الجهة الداعمة', ['الجهة الداعمة']],
+      ['responsibleDirectorate', 'المديرية / الدائرة المسؤولة عن المبادرة', ['المديرية / الدائرة المسؤولة عن المبادرة', 'المديرية/الدائرة المسؤولة عن المبادرة', 'المديرية الدائرة المسؤولة عن المبادرة']],
+      ['startDate', 'تاريخ البدء', ['تاريخ البدء']],
+      ['endDate', 'تاريخ الانتهاء', ['تاريخ الانتهاء']],
+      ['status', 'الحالة', ['الحالة']],
+      ['executivePosition', 'الموقف التنفيذي', ['الموقف التنفيذي']],
+      ['challenges', 'التحديات / المعوقات', ['التحديات / المعوقات', 'التحديات والمعوقات', 'التحديات /المعوقات']],
+      ['lastUpdate', 'آخر تحديث', ['آخر تحديث', 'اخر تحديث']],
+      ['notes', 'الملاحظات', ['الملاحظات']],
+      ['initiativeOwner', 'مسؤول تنفيذ المبادرة', ['مسؤول تنفيذ المبادرة']],
+      ['phone', 'رقم الهاتف', ['رقم الهاتف']],
+      ['email', 'البريد الاليكتروني', ['البريد الاليكتروني', 'البريد الإلكتروني', 'البريد الالكتروني']]
+    ];
+    const DATE_FIELDS = new Set(['startDate', 'endDate', 'lastUpdate']);
+    const LABELS = new Set(EXCEL_COLUMNS.flatMap(c => c[2]));
+    let initiatives = [];
+    let selectedEntity = '';
+
+    const els = {
+      fileInput: document.getElementById('fileInput'),
+      clientIdInput: document.getElementById('clientIdInput'),
+      tenantIdInput: document.getElementById('tenantIdInput'),
+      excelPathInput: document.getElementById('excelPathInput'),
+      sheetNameInput: document.getElementById('sheetNameInput'),
+      dropZone: document.getElementById('dropZone'),
+      status: document.getElementById('status'),
+      cards: document.getElementById('cards'),
+      searchInput: document.getElementById('searchInput'),
+      entitySearchBox: document.getElementById('entitySearchBox'),
+      entityOptions: document.getElementById('entityOptions'),
+      sortSelect: document.getElementById('sortSelect'),
+      statInitiatives: document.getElementById('statInitiatives'),
+      statActions: document.getElementById('statActions'),
+      statAvg: document.getElementById('statAvg'),
+      signInBtn: document.getElementById('signInBtn'),
+      loadGraphBtn: document.getElementById('loadGraphBtn'),
+      signOutBtn: document.getElementById('signOutBtn'),
+      loadLocalBtn: document.getElementById('loadLocalBtn'),
+      loadEmbeddedBtn: document.getElementById('loadEmbeddedBtn'),
+      exportCsvBtn: document.getElementById('exportCsvBtn'),
+      copyJsonBtn: document.getElementById('copyJsonBtn'),
+      printBtn: document.getElementById('printBtn'),
+      pickFolderBtn: document.getElementById('pickFolderBtn')
+    };
+
+    function escapeHtml(v){
+      return String(v ?? '').replace(/[&<>'"]/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[s]));
+    }
+    function normalizeText(v){
+      return String(v ?? '').replace(/\u00a0/g,' ').replace(/[\t\r\f\v ]+/g,' ').replace(/\n\s*\n+/g,'\n').trim();
+    }
+    function labelKey(v){ return normalizeText(v).replace(/\n/g,' ').replace(/\|/g,' ').replace(/\s+/g,' ').trim(); }
+    function normalizeForCompare(v){
+      return normalizeText(v)
+        .replace(/[إأآٱ]/g,'ا')
+        .replace(/ى/g,'ي')
+        .replace(/ؤ/g,'و')
+        .replace(/ئ/g,'ي')
+        .replace(/ة/g,'ه')
+        .replace(/[ًٌٍَُِّْـ]/g,'')
+        .replace(/[،,.؛;:\-–—()\[\]{}\/\\]/g,' ')
+        .replace(/\s+/g,' ')
+        .trim()
+        .toLowerCase();
+    }
+    function compactKey(v){ return normalizeForCompare(v).replace(/\s+/g, ''); }
+    function isLabel(v){
+      const compact = compactKey(v);
+      return Array.from(LABELS).some(x => compactKey(x) === compact);
+    }
+    function pctNumber(v){
+      const n = parseFloat(String(v || '0').replace(/[٪%]/g,'').replace(/[^0-9.\-]/g,''));
+      return Number.isFinite(n) ? n : 0;
+    }
+    function cleanPercent(v){
+      let s = normalizeText(v).replace(/\n/g,'').replace(/\s+/g,'');
+      if (s === '00%' || s === '00٪') s = '0%';
+      return s || '0%';
+    }
+    function formatPercent(v){
+      const s = normalizeText(v);
+      if (!s) return '0%';
+      if (/[٪%]/.test(s)) return cleanPercent(s);
+      const n = Number(s.replace(/,/g,''));
+      if (Number.isFinite(n)){
+        const pct = Math.abs(n) <= 1 ? n * 100 : n;
+        return (Math.round(pct * 100) / 100).toString().replace(/\.0+$/,'') + '%';
+      }
+      return s;
+    }
+    function splitItems(text){
+      return normalizeText(text).split(/\n+|\s*\|\s*/).map(s => s.replace(/^\s*[-•]\s*/,'').replace(/^\s*\d+[\.)\-]\s*/,'').replace(/^1(?=[\u0600-\u06FF])/,'').trim()).filter(Boolean);
+    }
+    function parseActionPlanCell(text){
+      const raw = normalizeText(text);
+      if (!raw) return [];
+      let parts = raw.split(/\n+|\s*\|\s*/).map(s => s.trim()).filter(Boolean);
+      if (parts.length <= 1){
+        const splitByNumber = raw.split(/(?=(?:^|\s)(?:\d+|[٠-٩]+)[\.)\-]\s+)/).map(s => s.trim()).filter(Boolean);
+        if (splitByNumber.length > 1) parts = splitByNumber;
+      }
+      return parts.map((line, idx) => {
+        const m = line.match(/^\s*((?:\d+|[٠-٩]+))[\.)\-]\s*(.*)$/);
+        return { no: m ? m[1] : String(idx + 1), procedure: m ? m[2].trim() : line, status: '' };
+      }).filter(r => r.procedure || r.status);
+    }
+
+    function readEmbeddedData(){
+      try { return JSON.parse(document.getElementById('embedded-data').textContent || '[]'); }
+      catch { return []; }
+    }
+    function setStatus(msg){ els.status.textContent = msg; }
+
+    function getEntityAliases(entity){ return ENTITY_ALIASES[entity] || [entity]; }
+    function entityMatches(text, entity){
+      if (!entity) return true;
+      const target = normalizeForCompare(text);
+      return getEntityAliases(entity).some(alias => target.includes(normalizeForCompare(alias)));
+    }
+    function renderEntityOptions(filterText=''){
+      const f = normalizeForCompare(filterText);
+      const dynamicEntities = Array.from(new Set(initiatives.flatMap(x => [x.executingEntity, x.mainEntity, x.supportEntity2, x.supportingEntity]).filter(Boolean)));
+      const merged = Array.from(new Set(EXECUTING_ENTITY_OPTIONS.concat(dynamicEntities)));
+      const options = [''].concat(merged).filter(v => !v || !f || normalizeForCompare(v).includes(f));
+      els.entityOptions.innerHTML = options.map(v => {
+        const active = v === selectedEntity ? ' active' : '';
+        const label = v || 'كل الجهات المنفذة';
+        const muted = v ? '' : ' muted';
+        return `<div class="entity-option${active}${muted}" data-value="${escapeHtml(v)}">${escapeHtml(label)}</div>`;
+      }).join('') || '<div class="entity-option muted">لا توجد نتائج مطابقة</div>';
+    }
+    function showEntityOptions(){ renderEntityOptions(els.entitySearchBox.value); els.entityOptions.classList.remove('hidden'); }
+    function hideEntityOptions(){ els.entityOptions.classList.add('hidden'); }
+    function setSelectedEntity(value){
+      selectedEntity = value || '';
+      els.entitySearchBox.value = selectedEntity;
+      els.entitySearchBox.placeholder = selectedEntity || 'كل الجهات المنفذة';
+      hideEntityOptions();
+      renderCards();
+    }
+    function fillFilters(){ renderEntityOptions(''); }
+
+    function getFilteredData(){
+      const q = normalizeForCompare(els.searchInput.value);
+      const ent = selectedEntity;
+      let data = initiatives.filter(item => {
+        const blob = [
+          item.initiativeNo,item.initiativeName,item.description,item.executingEntity,item.supportingEntity,
+          item.followUpResponsible,item.programName,item.mainEntity,item.supportEntity2,item.responsibleDirectorate,
+          item.status,item.executivePosition,item.challenges,item.notes,item.initiativeOwner,item.phone,item.email,
+          (item.goals||[]).join(' '),(item.indicators||[]).join(' '),(item.actionPlan||[]).map(a => a.procedure).join(' ')
+        ].join(' ');
+        const entityBlob = [item.executingEntity, item.mainEntity, item.supportEntity2, item.supportingEntity, item.responsibleDirectorate].join(' ');
+        return (!q || normalizeForCompare(blob).includes(q)) && entityMatches(entityBlob, ent);
+      });
+      const sort = els.sortSelect.value;
+      data = data.slice().sort((a,b)=>{
+        if (sort === 'number') return String(a.initiativeNo).localeCompare(String(b.initiativeNo), 'ar', {numeric:true});
+        if (sort === 'name') return String(a.initiativeName).localeCompare(String(b.initiativeName), 'ar');
+        if (sort === 'percentDesc') return pctNumber(b.completionPercent) - pctNumber(a.completionPercent);
+        if (sort === 'percentAsc') return pctNumber(a.completionPercent) - pctNumber(b.completionPercent);
+        return (a.slide || 0) - (b.slide || 0);
+      });
+      return data;
+    }
+
+    function renderStats(data){
+      const actions = data.reduce((sum,x)=>sum + (x.actionPlan?.length || 0),0);
+      const avg = data.length ? Math.round(data.reduce((s,x)=>s+pctNumber(x.completionPercent),0)/data.length) : 0;
+      els.statInitiatives.textContent = data.length;
+      els.statActions.textContent = actions;
+      els.statAvg.textContent = avg + '%';
+    }
+    function renderCards(){
+      const data = getFilteredData();
+      renderStats(data);
+      if (!data.length){
+        els.cards.innerHTML = '<div class="empty" style="grid-column:1/-1">لا توجد مبادرات مطابقة للفلاتر الحالية.</div>';
+        return;
+      }
+      els.cards.innerHTML = data.map(item => cardHtml(item)).join('');
+    }
+    function listHtml(arr){
+      const items = (arr || []).filter(Boolean);
+      if (!items.length) return '<div class="empty">لا يوجد بيانات</div>';
+      return '<ul class="list">' + items.map(x=>`<li>${escapeHtml(x)}</li>`).join('') + '</ul>';
+    }
+    function actionTableHtml(rows){
+      rows = rows || [];
+      if (!rows.length) return '<div class="empty">لا توجد خطوات تنفيذ مدخلة في الجدول.</div>';
+      return `<table><thead><tr><th class="num">#</th><th>الإجراء / خطوة التنفيذ</th><th>الحالة</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td class="num">${escapeHtml(r.no || i+1)}</td><td>${escapeHtml(r.procedure || '')}</td><td>${escapeHtml(r.status || '')}</td></tr>`).join('')}</tbody></table>`;
+    }
+    function infoBox(label, value){
+      return `<div class="info"><span>${escapeHtml(label)}</span><b>${escapeHtml(value || '—')}</b></div>`;
+    }
+    function optionalSection(title, value){
+      value = normalizeText(value);
+      if (!value) return '';
+      return `<div class="section"><div class="section-title">${escapeHtml(title)}</div><div class="text">${escapeHtml(value)}</div></div>`;
+    }
+    function cardHtml(item){
+      const pct = Math.max(0, Math.min(100, pctNumber(item.completionPercent)));
+      const extraInfo = [
+        ['الجهة المنفذة', item.executingEntity],
+        ['الجهة المساندة', item.supportingEntity],
+        ['المسؤول عن المتابعة', item.followUpResponsible],
+        ['اسم البرنامج', item.programName],
+        ['الجهة الأساسية', item.mainEntity],
+        ['الجهة الداعمة', item.supportEntity2],
+        ['المديرية / الدائرة المسؤولة عن المبادرة', item.responsibleDirectorate],
+        ['تاريخ البدء', item.startDate],
+        ['تاريخ الانتهاء', item.endDate],
+        ['الحالة', item.status],
+        ['آخر تحديث', item.lastUpdate],
+        ['مسؤول تنفيذ المبادرة', item.initiativeOwner],
+        ['رقم الهاتف', item.phone],
+        ['البريد الاليكتروني', item.email]
+      ].map(([l,v]) => infoBox(l,v)).join('');
+      return `<article class="card">
+        <div class="card-head">
+          <div class="topline"><span class="badge">${escapeHtml(item.initiativeNo || 'بدون رقم')}</span><span class="slide-tag">الصف ${escapeHtml(item.slide || '')}</span></div>
+          <h2>${escapeHtml(item.initiativeName || 'بدون اسم')}</h2>
+          <div class="meta">
+            <div class="mini"><span>الخطة الزمنية</span><b>${escapeHtml(item.timeline || '—')}</b></div>
+            <div class="mini"><span>نسبة التنفيذ</span><b>${escapeHtml(item.completionPercent || '0%')}</b><div class="progress"><div class="bar" style="width:${pct}%"></div></div></div>
+            <div class="mini"><span>الموازنة التقديرية</span><b>${escapeHtml(item.estimatedBudget || '—')}</b></div>
+            <div class="mini"><span>المبلغ المتبقي</span><b>${escapeHtml(item.remainingAmount || '—')}</b></div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="section"><div class="section-title">وصف المبادرة</div><div class="text">${escapeHtml(item.description || 'لا يوجد وصف')}</div></div>
+          <div class="section grid-info">${extraInfo}</div>
+          <div class="section"><div class="section-title">أهداف المبادرة</div>${listHtml(item.goals)}</div>
+          <div class="section"><div class="section-title">المؤشرات الرئيسية</div>${listHtml(item.indicators)}</div>
+          <div class="section"><div class="section-title">خطة العمل / خطوات التنفيذ</div>${actionTableHtml(item.actionPlan)}</div>
+          ${optionalSection('الموقف التنفيذي', item.executivePosition)}
+          ${optionalSection('التحديات / المعوقات', item.challenges)}
+          ${optionalSection('الملاحظات', item.notes)}
+        </div>
+      </article>`;
+    }
+    function applyData(data, message){
+      initiatives = (data || [])
+        .map((x,i)=>({slide:i+1, ...x, slide:x.slide || i+1}))
+        .filter(x => normalizeText(x.initiativeNo) || normalizeText(x.initiativeName));
+      fillFilters();
+      renderCards();
+      setStatus(message || `تم تحميل ${initiatives.length} مبادرة.`);
+    }
+
+    async function handleFile(file){
+      if (!file) return;
+      if (!/\.(xlsx|xlsm)$/i.test(file.name)){
+        setStatus('يرجى اختيار ملف Excel بصيغة XLSX أو XLSM. ملفات XLS القديمة غير مدعومة في القراءة المباشرة داخل المتصفح.');
+        return;
+      }
+      try{
+        setStatus('جاري قراءة ملف Excel واستخراج البيانات...');
+        const buf = await file.arrayBuffer();
+        const data = await extractXlsxInitiatives(buf);
+        applyData(data, `تم تحميل ${data.length} مبادرة من الملف: ${file.name}`);
+      }catch(err){
+        console.error(err);
+        setStatus('تعذر استخراج البيانات من Excel: ' + (err?.message || err));
+      }
+    }
+
+    els.fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+    ['dragenter','dragover'].forEach(ev => els.dropZone.addEventListener(ev, e => {e.preventDefault(); els.dropZone.style.background='rgba(255,255,255,.18)';}));
+    ['dragleave','drop'].forEach(ev => els.dropZone.addEventListener(ev, e => {e.preventDefault(); els.dropZone.style.background='rgba(255,255,255,.08)';}));
+    els.dropZone.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
+    [els.searchInput, els.sortSelect].forEach(el => el.addEventListener('input', renderCards));
+    els.entitySearchBox.addEventListener('focus', showEntityOptions);
+    els.entitySearchBox.addEventListener('input', () => {
+      if (!els.entitySearchBox.value.trim()) selectedEntity = '';
+      renderEntityOptions(els.entitySearchBox.value);
+      els.entityOptions.classList.remove('hidden');
+      renderCards();
+    });
+    els.entityOptions.addEventListener('mousedown', e => {
+      const opt = e.target.closest('.entity-option');
+      if (!opt || !opt.dataset) return;
+      setSelectedEntity(opt.dataset.value || '');
+    });
+    document.addEventListener('mousedown', e => { if (!e.target.closest('#entitySelectBox')) hideEntityOptions(); });
+    els.signInBtn.addEventListener('click', () => signInGraph());
+    els.loadGraphBtn.addEventListener('click', () => loadGraphExcel());
+    els.signOutBtn.addEventListener('click', () => signOutGraph());
+    els.loadLocalBtn.addEventListener('click', () => loadLocalExcel());
+    els.pickFolderBtn.addEventListener('click', () => loadFromProjectFolder());
+    els.loadEmbeddedBtn.addEventListener('click', () => applyData(readEmbeddedData(), 'تم عرض بيانات المعاينة المضمنة.'));
+    els.printBtn.addEventListener('click', () => window.print());
+    els.copyJsonBtn.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(JSON.stringify(getFilteredData(), null, 2)); setStatus('تم نسخ بيانات JSON للمبادرات المعروضة.'); }
+      catch { setStatus('تعذر النسخ تلقائيًا. يمكنك استخدام تصدير CSV أو فتح أدوات المتصفح.'); }
+    });
+    els.exportCsvBtn.addEventListener('click', () => exportCsv(getFilteredData()));
+
+    function exportCsv(data){
+      const headers = EXCEL_COLUMNS.map(c => c[1]);
+      const rows = data.map(x => EXCEL_COLUMNS.map(([key]) => {
+        if (key === 'goalsText') return (x.goals || []).join(' | ');
+        if (key === 'indicatorsText') return (x.indicators || []).join(' | ');
+        if (key === 'actionPlanText') return (x.actionPlan || []).map(r => `${r.no || ''}- ${r.procedure || ''}${r.status ? ' ('+r.status+')' : ''}`).join(' | ');
+        return x[key] || '';
+      }));
+      const csv = [headers, ...rows].map(row => row.map(cell => '"' + String(cell ?? '').replace(/"/g,'""') + '"').join(',')).join('\n');
+      const blob = new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'initiatives-from-excel.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    async function loadFromProjectFolder(){
+      if (!('showDirectoryPicker' in window)){
+        setStatus('المتصفح لا يدعم اختيار مجلد كامل. استخدم Chrome أو Edge، أو استخدم زر اختيار ملف Excel، أو افتح الصفحة عبر الخادم المحلي.');
+        return;
+      }
+      try{
+        setStatus('اختر المجلد الذي يحتوي على ملف HTML وملف Excel باسم مبادرات الاستراتيجية الصناعية.xlsx...');
+        const dir = await window.showDirectoryPicker({mode:'read'});
+        let fileHandle = null;
+        let selectedName = '';
+        for (const fileName of LOCAL_EXCEL_CANDIDATES){
+          try{ fileHandle = await dir.getFileHandle(fileName); selectedName = fileName; break; }
+          catch(e){ /* جرّب الاسم التالي */ }
+        }
+        if (!fileHandle) throw new Error('لم يتم العثور على ملف Excel باسم مبادرات الاستراتيجية الصناعية.xlsx داخل المجلد المختار.');
+        const file = await fileHandle.getFile();
+        const buf = await file.arrayBuffer();
+        const data = await extractXlsxInitiatives(buf);
+        applyData(data, `تم تحميل ${data.length} مبادرة من ملف المجلد: ${selectedName}`);
+      }catch(err){
+        console.error(err);
+        setStatus('تعذر تحميل ملف Excel من مجلد المشروع: ' + (err?.message || err));
+      }
+    }
+    async function loadLocalExcel(){
+      let lastError = null;
+      for (const fileName of LOCAL_EXCEL_CANDIDATES){
+        try{
+          setStatus(`جاري تحميل ملف Excel من نفس المجلد: ${fileName}`);
+          const res = await fetch(fileName, {cache:'no-store'});
+          if (!res.ok) throw new Error(`لم يتم العثور على الملف أو تعذر تحميله (${res.status}).`);
+          const buf = await res.arrayBuffer();
+          const data = await extractXlsxInitiatives(buf);
+          applyData(data, `تم تحميل ${data.length} مبادرة من الملف: ${fileName}`);
+          return;
+        }catch(err){
+          lastError = err;
+          console.warn('تعذر تحميل المرشح:', fileName, err);
+        }
+      }
+      const embedded = readEmbeddedData();
+      const fileModeNote = location.protocol === 'file:' ? ' السبب: الصفحة مفتوحة مباشرة من الجهاز، والمتصفح يمنع قراءة الملف المجاور تلقائيًا. افتح الصفحة عبر خادم محلي أو استخدم زر اختيار مجلد المشروع.' : ' تأكد من أن الملف موجود بجانب HTML وبالاسم نفسه تمامًا.';
+      if (embedded.length){
+        applyData(embedded, `تعذر التحميل التلقائي من نفس المجلد. تم عرض بيانات المعاينة مؤقتًا.${fileModeNote} تفاصيل الخطأ: ${lastError?.message || lastError}`);
+      }else{
+        setStatus(`تعذر التحميل التلقائي.${fileModeNote} أو استخدم زر اختيار ملف Excel. تفاصيل الخطأ: ${lastError?.message || lastError}`);
+      }
+    }
+    function getGraphSettings(){
+      const clientId = normalizeText(els.clientIdInput.value || GRAPH_CLIENT_ID || localStorage.getItem('graphClientId') || '');
+      const tenantId = normalizeText(els.tenantIdInput.value || GRAPH_TENANT_ID || localStorage.getItem('graphTenantId') || 'common') || 'common';
+      const excelPath = normalizeText(els.excelPathInput.value || GRAPH_EXCEL_PATH || localStorage.getItem('graphExcelPath') || '');
+      const sheetName = normalizeText(els.sheetNameInput.value || GRAPH_SHEET_NAME || localStorage.getItem('graphSheetName') || '');
+      if (!clientId) throw new Error('ضع Application (client) ID أولًا.');
+      if (!excelPath) throw new Error('ضع مسار ملف Excel داخل OneDrive، مثال: Documents/مبادرات الاستراتيجية الصناعية.xlsx');
+      if (/^https?:\/\//i.test(excelPath)) throw new Error('لا تضع رابط المشاركة. ضع مسار الملف داخل OneDrive فقط مثل: Documents/اسم الملف.xlsx');
+      localStorage.setItem('graphClientId', clientId);
+      localStorage.setItem('graphTenantId', tenantId);
+      localStorage.setItem('graphExcelPath', excelPath);
+      localStorage.setItem('graphSheetName', sheetName);
+      els.clientIdInput.value = clientId;
+      els.tenantIdInput.value = tenantId;
+      els.excelPathInput.value = excelPath;
+      els.sheetNameInput.value = sheetName;
+      return {clientId, tenantId, excelPath, sheetName};
+    }
+
+    async function initMsal(){
+      const {clientId, tenantId} = getGraphSettings();
+      if (!window.msal) throw new Error('تعذر تحميل مكتبة Microsoft MSAL. تأكد من اتصال الإنترنت أو قم بتنزيل مكتبة MSAL محليًا.');
+      const authority = `https://login.microsoftonline.com/${tenantId}`;
+      if (!msalInstance || msalInstance.__clientId !== clientId || msalInstance.__tenantId !== tenantId){
+        msalInstance = new msal.PublicClientApplication({
+          auth: {
+            clientId,
+            authority,
+            redirectUri: window.location.origin + window.location.pathname
+          },
+          cache: {
+            cacheLocation: 'localStorage',
+            storeAuthStateInCookie: false
+          }
+        });
+        msalInstance.__clientId = clientId;
+        msalInstance.__tenantId = tenantId;
+        if (typeof msalInstance.initialize === 'function') await msalInstance.initialize();
+      }
+      if (typeof msalInstance.handleRedirectPromise === 'function'){
+        try{
+          const redirectResult = await msalInstance.handleRedirectPromise();
+          if (redirectResult && redirectResult.account) graphAccount = redirectResult.account;
+        }catch(e){ console.warn('MSAL redirect handling warning:', e); }
+      }
+      if (!graphAccount){
+        const accounts = msalInstance.getAllAccounts();
+        graphAccount = accounts && accounts.length ? accounts[0] : null;
+      }
+      return msalInstance;
+    }
+
+    async function signInGraph(){
+      try{
+        await initMsal();
+        const result = await msalInstance.loginPopup({ scopes: GRAPH_SCOPES, prompt: 'select_account' });
+        graphAccount = result.account;
+        setStatus('تم تسجيل الدخول بنجاح. يمكنك الآن الضغط على تحميل عبر Graph.');
+      }catch(err){
+        console.error(err);
+        setStatus('تعذر تسجيل الدخول عبر Microsoft: ' + (err?.message || err));
+      }
+    }
+
+    async function signOutGraph(){
+      try{
+        await initMsal();
+        if (graphAccount) await msalInstance.logoutPopup({ account: graphAccount });
+        graphAccount = null;
+        setStatus('تم تسجيل الخروج من Microsoft.');
+      }catch(err){
+        console.error(err);
+        setStatus('تعذر تسجيل الخروج: ' + (err?.message || err));
+      }
+    }
+
+    async function getGraphAccessToken(){
+      await initMsal();
+      if (!graphAccount){
+        const result = await msalInstance.loginPopup({ scopes: GRAPH_SCOPES, prompt: 'select_account' });
+        graphAccount = result.account;
+      }
+      const request = { scopes: GRAPH_SCOPES, account: graphAccount };
+      try{
+        const tokenResponse = await msalInstance.acquireTokenSilent(request);
+        return tokenResponse.accessToken;
+      }catch(err){
+        const tokenResponse = await msalInstance.acquireTokenPopup(request);
+        graphAccount = tokenResponse.account || graphAccount;
+        return tokenResponse.accessToken;
+      }
+    }
+
+    function encodeGraphPath(path){
+      return normalizeText(path)
+        .replace(/^\/+/, '')
+        .split('/')
+        .filter(Boolean)
+        .map(part => encodeURIComponent(part))
+        .join('/');
+    }
+
+    async function loadGraphExcel(){
+      let settings;
+      try{
+        settings = getGraphSettings();
+      }catch(err){
+        setStatus(err?.message || String(err));
+        return;
+      }
+      try{
+        setStatus('جاري تسجيل الدخول وطلب صلاحية قراءة ملفات OneDrive...');
+        const token = await getGraphAccessToken();
+        const encodedPath = encodeGraphPath(settings.excelPath);
+        const endpoint = `https://graph.microsoft.com/v1.0/me/drive/root:/${encodedPath}:/content`;
+        setStatus('جاري تنزيل ملف Excel من OneDrive عبر Microsoft Graph...');
+        const res = await fetch(endpoint, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+          redirect: 'follow'
+        });
+        if (!res.ok){
+          let detail = '';
+          try{ detail = await res.text(); }catch(e){}
+          throw new Error(`فشل تنزيل الملف من Graph (${res.status}). ${detail.slice(0, 250)}`);
+        }
+        const buf = await res.arrayBuffer();
+        ensureLooksLikeXlsx(buf);
+        const data = await extractXlsxInitiatives(buf, settings.sheetName);
+        applyData(data, `تم تحميل ${data.length} مبادرة من Excel عبر Microsoft Graph.`);
+      }catch(err){
+        console.error(err);
+        setStatus('تعذر تحميل ملف Excel عبر Microsoft Graph: ' + (err?.message || err));
+      }
+    }
+
+    function ensureLooksLikeXlsx(arrayBuffer){
+      const u8 = new Uint8Array(arrayBuffer.slice(0, 4));
+      if (!(u8[0] === 0x50 && u8[1] === 0x4b)){
+        throw new Error('الملف المحمّل ليس XLSX مباشرًا. غالبًا الرابط يفتح صفحة OneDrive وليس رابط تنزيل مباشر.');
+      }
+    }
+
+    // ===== XLSX extraction without external libraries =====
+    function getU16(view, off){ return view.getUint16(off, true); }
+    function getU32(view, off){ return view.getUint32(off, true); }
+    function decodeName(bytes){ return new TextDecoder('utf-8').decode(bytes); }
+    function readZipEntries(arrayBuffer){
+      const view = new DataView(arrayBuffer);
+      const u8 = new Uint8Array(arrayBuffer);
+      let eocd = -1;
+      for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--){
+        if (getU32(view, i) === 0x06054b50){ eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error('لم يتم العثور على بنية ZIP داخل ملف XLSX.');
+      const cdSize = getU32(view, eocd + 12);
+      const cdOffset = getU32(view, eocd + 16);
+      let ptr = cdOffset;
+      const end = cdOffset + cdSize;
+      const files = new Map();
+      while (ptr < end){
+        if (getU32(view, ptr) !== 0x02014b50) break;
+        const method = getU16(view, ptr + 10);
+        const compSize = getU32(view, ptr + 20);
+        const uncompSize = getU32(view, ptr + 24);
+        const nameLen = getU16(view, ptr + 28);
+        const extraLen = getU16(view, ptr + 30);
+        const commentLen = getU16(view, ptr + 32);
+        const localOffset = getU32(view, ptr + 42);
+        const name = decodeName(u8.slice(ptr + 46, ptr + 46 + nameLen));
+        files.set(name, {name, method, compSize, uncompSize, localOffset});
+        ptr += 46 + nameLen + extraLen + commentLen;
+      }
+      return {arrayBuffer, view, u8, files};
+    }
+    async function zipReadText(zip, name, optional=false){
+      const entry = zip.files.get(name);
+      if (!entry){
+        if (optional) return '';
+        throw new Error('ملف داخلي غير موجود: ' + name);
+      }
+      const off = entry.localOffset;
+      if (getU32(zip.view, off) !== 0x04034b50) throw new Error('ترويسة ZIP غير صحيحة.');
+      const nameLen = getU16(zip.view, off + 26);
+      const extraLen = getU16(zip.view, off + 28);
+      const start = off + 30 + nameLen + extraLen;
+      const comp = zip.u8.slice(start, start + entry.compSize);
+      let data;
+      if (entry.method === 0){ data = comp; }
+      else if (entry.method === 8){ data = await inflateRaw(comp); }
+      else { throw new Error('نوع ضغط غير مدعوم داخل Excel: ' + entry.method); }
+      return new TextDecoder('utf-8').decode(data);
+    }
+    async function inflateRaw(bytes){
+      if (!('DecompressionStream' in window)){
+        throw new Error('المتصفح الحالي لا يدعم فك ضغط ملفات XLSX محليًا. استخدم Chrome أو Edge حديث.');
+      }
+      const tryFormat = async (format) => {
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+      };
+      try { return await tryFormat('deflate-raw'); }
+      catch (e) { return await tryFormat('deflate'); }
+    }
+    function byLocal(root, local, ns){
+      return Array.from(root.getElementsByTagName('*')).filter(el => el.localName === local && (!ns || el.namespaceURI === ns));
+    }
+    function firstByLocal(root, local){ return byLocal(root, local)[0] || null; }
+    function relationshipId(el){
+      return el.getAttribute('r:id') || el.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || '';
+    }
+    function normalizeZipPath(base, target){
+      if (!target) return '';
+      let path = target.startsWith('/') ? target.slice(1) : base.replace(/\/[^\/]*$/, '/') + target;
+      const parts = [];
+      path.split('/').forEach(p => {
+        if (!p || p === '.') return;
+        if (p === '..') parts.pop(); else parts.push(p);
+      });
+      return parts.join('/');
+    }
+    async function extractXlsxInitiatives(arrayBuffer, sheetNameOverride = ''){
+      ensureLooksLikeXlsx(arrayBuffer);
+      const zip = readZipEntries(arrayBuffer);
+      const workbookXml = await zipReadText(zip, 'xl/workbook.xml');
+      const relsXml = await zipReadText(zip, 'xl/_rels/workbook.xml.rels');
+      const sharedXml = await zipReadText(zip, 'xl/sharedStrings.xml', true);
+      const stylesXml = await zipReadText(zip, 'xl/styles.xml', true);
+      const sheets = getWorkbookSheets(workbookXml, relsXml);
+      if (!sheets.length) throw new Error('لم يتم العثور على أوراق عمل داخل ملف Excel.');
+      const desiredSheetName = normalizeText(sheetNameOverride || GRAPH_SHEET_NAME);
+      const selected = desiredSheetName ? (sheets.find(s => normalizeForCompare(s.name) === normalizeForCompare(desiredSheetName)) || sheets[0]) : sheets[0];
+      const sharedStrings = parseSharedStrings(sharedXml);
+      const styles = parseStyles(stylesXml);
+      const sheetXml = await zipReadText(zip, selected.path);
+      const rows = parseSheetRows(sheetXml, sharedStrings, styles);
+      return rowsToInitiatives(rows);
+    }
+    function getWorkbookSheets(workbookXml, relsXml){
+      const doc = new DOMParser().parseFromString(workbookXml, 'application/xml');
+      const relDoc = new DOMParser().parseFromString(relsXml, 'application/xml');
+      const rels = {};
+      byLocal(relDoc, 'Relationship').forEach(r => rels[r.getAttribute('Id')] = r.getAttribute('Target'));
+      return byLocal(doc, 'sheet').map(s => {
+        const rid = relationshipId(s);
+        return {name: s.getAttribute('name') || '', id: s.getAttribute('sheetId') || '', rid, path: normalizeZipPath('xl/workbook.xml', rels[rid] || '')};
+      }).filter(s => s.path);
+    }
+    function parseSharedStrings(xml){
+      if (!xml) return [];
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      return byLocal(doc, 'si').map(si => byLocal(si, 't').map(t => t.textContent || '').join(''));
+    }
+    function parseStyles(xml){
+      const builtInDateIds = new Set([14,15,16,17,22,27,30,36,45,46,47,50,57]);
+      const customDateIds = new Set();
+      const xfDateFlags = [];
+      if (!xml) return { isDateStyle: () => false };
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      byLocal(doc, 'numFmt').forEach(n => {
+        const id = Number(n.getAttribute('numFmtId'));
+        const code = String(n.getAttribute('formatCode') || '').toLowerCase();
+        if (/[ymdhسص]/i.test(code) && !/\[red\]|0%|general/i.test(code)) customDateIds.add(id);
+      });
+      const cellXfs = firstByLocal(doc, 'cellXfs');
+      if (cellXfs){
+        Array.from(cellXfs.children).filter(el => el.localName === 'xf').forEach(xf => {
+          const id = Number(xf.getAttribute('numFmtId'));
+          xfDateFlags.push(builtInDateIds.has(id) || customDateIds.has(id));
+        });
+      }
+      return { isDateStyle: (idx) => !!xfDateFlags[Number(idx || 0)] };
+    }
+    function parseSheetRows(xml, sharedStrings, styles){
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      if (doc.querySelector('parsererror')) throw new Error('تعذر قراءة XML الخاص بورقة Excel.');
+      const rows = [];
+      byLocal(doc, 'row').forEach(rowEl => {
+        const ri = Math.max(0, Number(rowEl.getAttribute('r') || (rows.length + 1)) - 1);
+        const arr = [];
+        Array.from(rowEl.children).filter(el => el.localName === 'c').forEach(c => {
+          const ref = c.getAttribute('r') || '';
+          const col = columnIndexFromRef(ref) ?? arr.length;
+          arr[col] = readCellValue(c, sharedStrings, styles);
+        });
+        rows[ri] = arr;
+      });
+      return rows;
+    }
+    function columnIndexFromRef(ref){
+      const m = String(ref || '').match(/^([A-Z]+)/i);
+      if (!m) return null;
+      let n = 0;
+      for (const ch of m[1].toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
+      return n - 1;
+    }
+    function readCellValue(c, sharedStrings, styles){
+      const type = c.getAttribute('t') || '';
+      const styleIndex = c.getAttribute('s') || '0';
+      const vEl = firstByLocal(c, 'v');
+      const raw = vEl ? (vEl.textContent || '') : '';
+      if (type === 's') return normalizeText(sharedStrings[Number(raw)] || '');
+      if (type === 'inlineStr') return normalizeText(byLocal(c, 't').map(t => t.textContent || '').join(''));
+      if (type === 'b') return raw === '1' ? 'TRUE' : 'FALSE';
+      if (type === 'str' || type === 'e') return normalizeText(raw);
+      if (!raw) return '';
+      if (styles.isDateStyle(styleIndex)) return excelSerialToDateText(raw);
+      const n = Number(raw);
+      if (Number.isFinite(n)) return String(n);
+      return normalizeText(raw);
+    }
+    function excelSerialToDateText(v){
+      const n = Number(v);
+      if (!Number.isFinite(n)) return normalizeText(v);
+      const utc = Math.round((n - 25569) * 86400 * 1000);
+      const d = new Date(utc);
+      if (Number.isNaN(d.getTime())) return normalizeText(v);
+      const yyyy = d.getUTCFullYear();
+      const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(d.getUTCDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+    function normalizeDateValue(v){
+      const s = normalizeText(v);
+      const n = Number(s);
+      if (Number.isFinite(n) && n > 20000 && n < 90000) return excelSerialToDateText(n);
+      return s;
+    }
+    function findHeaderRow(rows){
+      const max = Math.min(rows.length, 25);
+      for (let i=0; i<max; i++){
+        const row = rows[i] || [];
+        const keys = row.map(compactKey);
+        if (keys.includes(compactKey('رقم المبادرة')) && keys.includes(compactKey('اسم المبادرة'))) return i;
+      }
+      return 0;
+    }
+    function buildHeaderMap(headerRow){
+      const map = {};
+      const headerKeys = (headerRow || []).map(h => compactKey(h));
+      EXCEL_COLUMNS.forEach(([key, label, aliases]) => {
+        const aliasKeys = aliases.concat(label).map(compactKey);
+        const idx = headerKeys.findIndex(h => aliasKeys.includes(h));
+        if (idx >= 0) map[key] = idx;
+      });
+      return map;
+    }
+    function rowsToInitiatives(rows){
+      const headerIndex = findHeaderRow(rows);
+      const header = rows[headerIndex] || [];
+      const map = buildHeaderMap(header);
+      const required = ['initiativeNo','initiativeName'];
+      const missing = required.filter(k => map[k] == null);
+      if (missing.length){
+        throw new Error('لم يتم العثور على الأعمدة الأساسية: رقم المبادرة واسم المبادرة. تأكد من أن صف العناوين يحتوي على نفس المسميات.');
+      }
+      const get = (row, key) => normalizeText(row[map[key]] ?? '');
+      const out = [];
+      rows.slice(headerIndex + 1).forEach((row, idx) => {
+        row = row || [];
+        const item = { slide: headerIndex + idx + 2 };
+        EXCEL_COLUMNS.forEach(([key]) => {
+          let value = get(row, key);
+          if (DATE_FIELDS.has(key)) value = normalizeDateValue(value);
+          item[key] = value;
+        });
+        item.completionPercent = formatPercent(item.completionPercent);
+        item.goals = splitItems(item.goalsText);
+        item.indicators = splitItems(item.indicatorsText);
+        item.actionPlan = parseActionPlanCell(item.actionPlanText);
+        if (!normalizeText(item.initiativeNo) && !normalizeText(item.initiativeName)) return;
+        out.push(item);
+      });
+      return out;
+    }
+
+    const savedClientId = localStorage.getItem('graphClientId') || GRAPH_CLIENT_ID;
+    const savedTenantId = localStorage.getItem('graphTenantId') || GRAPH_TENANT_ID;
+    const savedExcelPath = localStorage.getItem('graphExcelPath') || GRAPH_EXCEL_PATH;
+    const savedSheetName = localStorage.getItem('graphSheetName') || GRAPH_SHEET_NAME;
+    if (savedClientId) els.clientIdInput.value = savedClientId;
+    if (savedTenantId) els.tenantIdInput.value = savedTenantId;
+    if (savedExcelPath) els.excelPathInput.value = savedExcelPath;
+    if (savedSheetName) els.sheetNameInput.value = savedSheetName;
+    applyData(readEmbeddedData(), 'تم عرض بيانات المعاينة مؤقتًا. أدخل Client ID ومسار ملف Excel ثم اضغط تسجيل الدخول Microsoft وبعدها تحميل عبر Graph.');
+  </script>
+</body>
+</html>
