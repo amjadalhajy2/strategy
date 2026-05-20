@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>عارض بيانات المبادرات من Excel عبر Microsoft Graph</title>
+  <title>عارض بيانات المبادرات من رابط مشاركة Excel عبر OneDrive</title>
   <style>
     :root{
       --bg:#f5f7fb;
@@ -101,15 +101,15 @@
 <body>
   <main class="shell">
     <section class="hero">
-      <h1>عارض بيانات المبادرات من Excel عبر Microsoft Graph</h1>
-      <p>يعرض كل صف في ملف Excel كمبادرة مستقلة في بطاقة، ويجلب البيانات من OneDrive بعد تسجيل الدخول بحساب Microsoft عبر Microsoft Graph، مع الحفاظ على الفلاتر والبطاقات والتصدير والطباعة.</p>
+      <h1>عارض بيانات المبادرات من رابط مشاركة Excel عبر OneDrive</h1>
+      <p>يعرض كل صف في ملف Excel كمبادرة مستقلة في بطاقة، ويجلب البيانات من رابط مشاركة OneDrive حسب صلاحيات المستخدم الذي يسجل الدخول عبر Microsoft Graph، مع الحفاظ على الفلاتر والبطاقات والتصدير والطباعة.</p>
       <div class="toolbar">
         <input id="clientIdInput" class="url-input" placeholder="Application (client) ID من Azure" autocomplete="off" />
         <input id="tenantIdInput" class="url-input" placeholder="Tenant ID أو common" autocomplete="off" />
-        <input id="excelPathInput" class="url-input" placeholder="مسار ملف Excel داخل OneDrive مثال: Documents/مبادرات الاستراتيجية الصناعية.xlsx" autocomplete="off" />
+        <input id="excelPathInput" class="url-input" placeholder="رابط مشاركة Excel من OneDrive أو SharePoint" autocomplete="off" />
         <input id="sheetNameInput" class="url-input" placeholder="اسم الورقة اختياري" autocomplete="off" />
         <button class="secondary" id="signInBtn" type="button">تسجيل الدخول Microsoft</button>
-        <button class="secondary" id="loadGraphBtn" type="button">تحميل عبر Graph</button>
+        <button class="secondary" id="loadGraphBtn" type="button">تحميل من رابط المشاركة</button>
         <button class="secondary" id="signOutBtn" type="button">تسجيل الخروج</button>
         <label class="filebox">اختيار ملف Excel<input id="fileInput" type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" /></label>
         <button class="secondary" id="loadLocalBtn" type="button">تحميل ملف Excel من نفس المجلد</button>
@@ -119,8 +119,8 @@
         <button id="copyJsonBtn" type="button">نسخ JSON</button>
         <button id="printBtn" type="button">طباعة</button>
       </div>
-      <div class="drop" id="dropZone">أدخل <b>Client ID</b> ومسار ملف Excel داخل OneDrive، ثم اضغط <b>تسجيل الدخول Microsoft</b> وبعدها <b>تحميل عبر Graph</b>. لا تستخدم رابط المشاركة هنا؛ استخدم مسار الملف داخل OneDrive مثل <b>Documents/مبادرات الاستراتيجية الصناعية.xlsx</b>. يعمل استخراج البيانات داخل المتصفح بعد تنزيل الملف بصلاحيات حسابك.</div>
-      <div class="status" id="status">جاهز لتحميل بيانات المبادرات من Microsoft Graph أو من ملف Excel محلي.</div>
+      <div class="drop" id="dropZone">أدخل <b>Client ID</b> ورابط مشاركة ملف Excel من OneDrive أو SharePoint، ثم اضغط <b>تسجيل الدخول Microsoft</b> وبعدها <b>تحميل من رابط المشاركة</b>. يجب أن يكون المستخدم الذي يسجل الدخول ضمن الأشخاص المسموح لهم بفتح الرابط. يعمل استخراج البيانات داخل المتصفح بعد تنزيل الملف بصلاحيات حسابك.</div>
+      <div class="status" id="status">جاهز لتحميل بيانات المبادرات من رابط مشاركة OneDrive عبر Microsoft Graph أو من ملف Excel محلي.</div>
     </section>
 
     <section class="panel">
@@ -740,12 +740,14 @@
     // ===== إعدادات Microsoft Graph =====
     // 1) ضع Application (client) ID من App Registration في Azure/Entra.
     // 2) اترك Tenant ID = common إذا أردت دعم حسابات Microsoft الشخصية وحسابات العمل/المدرسة.
-    // 3) ضع مسار ملف Excel داخل OneDrive وليس رابط المشاركة، مثال: Documents/مبادرات الاستراتيجية الصناعية.xlsx
+    // 3) ضع رابط مشاركة ملف Excel من OneDrive أو SharePoint.
+    //    مثال: https://1drv.ms/x/s!... أو https://...sharepoint.com/:x:/...
+    // ملاحظة: الوصول إلى العناصر المشتركة عبر /shares في Graph يتطلب صلاحية Files.ReadWrite حسب وثائق Microsoft، لكن هذا الكود يقرأ الملف فقط ولا ينفذ أي عملية كتابة.
     const GRAPH_CLIENT_ID = '';
     const GRAPH_TENANT_ID = 'common';
-    const GRAPH_EXCEL_PATH = 'Documents/مبادرات الاستراتيجية الصناعية.xlsx';
+    const GRAPH_EXCEL_SHARE_URL = '';
     const GRAPH_SHEET_NAME = ''; // اختياري: اتركه فارغًا لاستخدام أول ورقة.
-    const GRAPH_SCOPES = ['User.Read', 'Files.Read'];
+    const GRAPH_SCOPES = ['User.Read', 'Files.ReadWrite'];
     const LOCAL_EXCEL_CANDIDATES = ['مبادرات الاستراتيجية الصناعية.xlsx', 'مبادرات الاستراتيجية الصناعية.xlsm', 'initiatives.xlsx'];
     let msalInstance = null;
     let graphAccount = null;
@@ -1163,20 +1165,20 @@
     function getGraphSettings(){
       const clientId = normalizeText(els.clientIdInput.value || GRAPH_CLIENT_ID || localStorage.getItem('graphClientId') || '');
       const tenantId = normalizeText(els.tenantIdInput.value || GRAPH_TENANT_ID || localStorage.getItem('graphTenantId') || 'common') || 'common';
-      const excelPath = normalizeText(els.excelPathInput.value || GRAPH_EXCEL_PATH || localStorage.getItem('graphExcelPath') || '');
+      const shareUrl = normalizeText(els.excelPathInput.value || GRAPH_EXCEL_SHARE_URL || localStorage.getItem('graphExcelShareUrl') || localStorage.getItem('graphExcelPath') || '');
       const sheetName = normalizeText(els.sheetNameInput.value || GRAPH_SHEET_NAME || localStorage.getItem('graphSheetName') || '');
       if (!clientId) throw new Error('ضع Application (client) ID أولًا.');
-      if (!excelPath) throw new Error('ضع مسار ملف Excel داخل OneDrive، مثال: Documents/مبادرات الاستراتيجية الصناعية.xlsx');
-      if (/^https?:\/\//i.test(excelPath)) throw new Error('لا تضع رابط المشاركة. ضع مسار الملف داخل OneDrive فقط مثل: Documents/اسم الملف.xlsx');
+      if (!shareUrl) throw new Error('ضع رابط مشاركة ملف Excel من OneDrive أو SharePoint.');
+      if (!/^https?:\/\//i.test(shareUrl)) throw new Error('ضع رابط المشاركة كاملًا، مثال: https://1drv.ms/x/s!... أو رابط SharePoint.');
       localStorage.setItem('graphClientId', clientId);
       localStorage.setItem('graphTenantId', tenantId);
-      localStorage.setItem('graphExcelPath', excelPath);
+      localStorage.setItem('graphExcelShareUrl', shareUrl);
       localStorage.setItem('graphSheetName', sheetName);
       els.clientIdInput.value = clientId;
       els.tenantIdInput.value = tenantId;
-      els.excelPathInput.value = excelPath;
+      els.excelPathInput.value = shareUrl;
       els.sheetNameInput.value = sheetName;
-      return {clientId, tenantId, excelPath, sheetName};
+      return {clientId, tenantId, shareUrl, sheetName};
     }
 
     async function initMsal(){
@@ -1253,13 +1255,23 @@
       }
     }
 
-    function encodeGraphPath(path){
-      return normalizeText(path)
-        .replace(/^\/+/, '')
-        .split('/')
-        .filter(Boolean)
-        .map(part => encodeURIComponent(part))
-        .join('/');
+    function encodeSharingUrl(url){
+      const bytes = new TextEncoder().encode(url);
+      let binary = '';
+      bytes.forEach(b => binary += String.fromCharCode(b));
+      return 'u!' + btoa(binary).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
+    }
+
+    async function graphJson(endpoint, token, prefer){
+      const headers = { Authorization: `Bearer ${token}` };
+      if (prefer) headers.Prefer = prefer;
+      const res = await fetch(endpoint, { headers, cache:'no-store' });
+      if (!res.ok){
+        let detail = '';
+        try{ detail = await res.text(); }catch(e){}
+        throw new Error(`فشل طلب Graph (${res.status}). ${detail.slice(0, 350)}`);
+      }
+      return res.json();
     }
 
     async function loadGraphExcel(){
@@ -1271,35 +1283,35 @@
         return;
       }
       try{
-        setStatus('جاري تسجيل الدخول وطلب صلاحية قراءة ملفات OneDrive...');
+        setStatus('جاري تسجيل الدخول والتحقق من صلاحية المستخدم على رابط المشاركة...');
         const token = await getGraphAccessToken();
-        const encodedPath = encodeGraphPath(settings.excelPath);
-        const endpoint = `https://graph.microsoft.com/v1.0/me/drive/root:/${encodedPath}:/content`;
-        setStatus('جاري تنزيل ملف Excel من OneDrive عبر Microsoft Graph...');
-        const res = await fetch(endpoint, {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: 'no-store',
-          redirect: 'follow'
-        });
-        if (!res.ok){
-          let detail = '';
-          try{ detail = await res.text(); }catch(e){}
-          throw new Error(`فشل تنزيل الملف من Graph (${res.status}). ${detail.slice(0, 250)}`);
+        const shareId = encodeSharingUrl(settings.shareUrl);
+        const metadataEndpoint = `https://graph.microsoft.com/v1.0/shares/${shareId}/driveItem?$select=id,name,file,@microsoft.graph.downloadUrl`;
+        setStatus('جاري جلب رابط التنزيل المؤقت من Microsoft Graph...');
+        const item = await graphJson(metadataEndpoint, token, 'redeemSharingLinkIfNecessary');
+        const downloadUrl = item['@microsoft.graph.downloadUrl'];
+        if (!downloadUrl) throw new Error('لم يُرجع Graph رابط تنزيل للملف. تأكد أن رابط المشاركة يشير إلى ملف Excel وليس مجلدًا أو صفحة عرض فقط.');
+        const fileName = item.name || 'Excel';
+        if (!/\.(xlsx|xlsm)$/i.test(fileName)){
+          console.warn('اسم الملف لا يبدو XLSX/XLSM:', fileName);
         }
+        setStatus(`جاري تنزيل ملف Excel المسموح به: ${fileName}`);
+        const res = await fetch(downloadUrl, { cache:'no-store' });
+        if (!res.ok) throw new Error(`فشل تنزيل الملف من رابط Graph المؤقت (${res.status}).`);
         const buf = await res.arrayBuffer();
         ensureLooksLikeXlsx(buf);
         const data = await extractXlsxInitiatives(buf, settings.sheetName);
-        applyData(data, `تم تحميل ${data.length} مبادرة من Excel عبر Microsoft Graph.`);
+        applyData(data, `تم تحميل ${data.length} مبادرة من رابط المشاركة عبر Microsoft Graph.`);
       }catch(err){
         console.error(err);
-        setStatus('تعذر تحميل ملف Excel عبر Microsoft Graph: ' + (err?.message || err));
+        setStatus('تعذر تحميل ملف Excel من رابط المشاركة عبر Microsoft Graph: ' + (err?.message || err));
       }
     }
 
     function ensureLooksLikeXlsx(arrayBuffer){
       const u8 = new Uint8Array(arrayBuffer.slice(0, 4));
       if (!(u8[0] === 0x50 && u8[1] === 0x4b)){
-        throw new Error('الملف المحمّل ليس XLSX مباشرًا. غالبًا الرابط يفتح صفحة OneDrive وليس رابط تنزيل مباشر.');
+        throw new Error('الملف المحمّل ليس XLSX مباشرًا. تأكد أن رابط المشاركة يشير إلى ملف Excel بصيغة XLSX/XLSM.');
       }
     }
 
@@ -1538,13 +1550,13 @@
 
     const savedClientId = localStorage.getItem('graphClientId') || GRAPH_CLIENT_ID;
     const savedTenantId = localStorage.getItem('graphTenantId') || GRAPH_TENANT_ID;
-    const savedExcelPath = localStorage.getItem('graphExcelPath') || GRAPH_EXCEL_PATH;
+    const savedExcelPath = localStorage.getItem('graphExcelShareUrl') || localStorage.getItem('graphExcelPath') || GRAPH_EXCEL_SHARE_URL;
     const savedSheetName = localStorage.getItem('graphSheetName') || GRAPH_SHEET_NAME;
     if (savedClientId) els.clientIdInput.value = savedClientId;
     if (savedTenantId) els.tenantIdInput.value = savedTenantId;
     if (savedExcelPath) els.excelPathInput.value = savedExcelPath;
     if (savedSheetName) els.sheetNameInput.value = savedSheetName;
-    applyData(readEmbeddedData(), 'تم عرض بيانات المعاينة مؤقتًا. أدخل Client ID ومسار ملف Excel ثم اضغط تسجيل الدخول Microsoft وبعدها تحميل عبر Graph.');
+    applyData(readEmbeddedData(), 'تم عرض بيانات المعاينة مؤقتًا. أدخل Client ID ورابط مشاركة Excel ثم اضغط تسجيل الدخول Microsoft وبعدها تحميل من رابط المشاركة.');
   </script>
 </body>
 </html>
